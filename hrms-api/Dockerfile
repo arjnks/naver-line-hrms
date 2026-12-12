@@ -33,6 +33,7 @@ COPY hrms-api/composer.json hrms-api/composer.lock ./
 RUN composer install --no-dev --no-scripts --prefer-dist --optimize-autoloader --no-interaction
 
 COPY hrms-api/ ./
+COPY logo_new.jpg ngl_logo.jpg ./storage/app/branding/
 COPY ops/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN sed -ri -e 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf \

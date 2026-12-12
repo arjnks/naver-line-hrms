@@ -10,6 +10,14 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
+mkdir -p storage/app/branding storage/app/private/documents
+if [[ -f ../logo_new.jpg ]]; then
+  cp -f ../logo_new.jpg storage/app/branding/logo_new.jpg
+fi
+if [[ -f ../ngl_logo.jpg ]]; then
+  cp -f ../ngl_logo.jpg storage/app/branding/ngl_logo.jpg
+fi
+
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
 php artisan migrate --force --no-interaction

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 PORT="${PORT:-8080}"
+export APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost}}"
 sed -ri "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/*.conf
 
