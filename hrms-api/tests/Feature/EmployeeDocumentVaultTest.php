@@ -121,4 +121,28 @@ class EmployeeDocumentVaultTest extends TestCase
         Sanctum::actingAs($accountant);
         $this->getJson("/api/v1/employees/{$this->empA->id}/documents")->assertForbidden();
     }
+
+    public function test_s3_compatible_disk_document_upload_and_download(): void
+    {
+        Storage::fake('s3');
+        config(['hrms.documents_disk' => 's3']);
+
+        $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
+        Sanctum::actingAs($hr);
+
+        $upload = $this->post("/api/v1/employees/{$this->empA->id}/documents", [
+            'category' => 'visa',
+            'title' => 'UAE Employment Visa',
+            'expiry_date' => '2028-06-30',
+            'file' => UploadedFile::fake()->create('uae_visa.pdf', 100, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $docId = $upload->json('data.id');
+        $doc = EmployeeDocument::query()->findOrFail($docId);
+
+        $this->assertSame('s3', $doc->storage_disk);
+        Storage::disk('s3')->assertExists($doc->storage_key);
+
+        $this->get("/api/v1/employees/{$this->empA->id}/documents/{$docId}/download")->assertOk();
+    }
 }
