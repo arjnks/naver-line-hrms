@@ -1,0 +1,778 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Calendar, Check, Clock, FileSpreadsheet, Lock, Plus, Upload, X } from 'lucide-react';
+import { useState } from 'react';
+import { useAuth } from '../context/auth-context';
+import { api, extractErrorMessage } from '../lib/api';
+import type {
+  AttendanceCorrectionItem,
+  AttendanceDailyItem,
+  AttendanceStatusItem,
+  BiometricSyncLogItem,
+  DepartmentItem,
+  EmployeeRecord,
+  HolidayItem,
+  MonthlyAttendanceSummaryRow,
+  PaginatedResponse,
+  ShiftScheduleItem,
+} from '../types/hrms';
+
+type AttTab = 'daily' | 'corrections' | 'summary' | 'policies';
+
+function formatMinutes(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+export function AttendancePage() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission('attendance.manage');
+  const canApprove = hasPermission('attendance.correct_approve');
+  const canViewSync = hasPermission('biotime.view');
+  const canViewShifts = hasPermission('attendance.view_all', 'attendance.view_team', 'attendance.manage');
+  const queryClient = useQueryClient();
+
+  const [tab, setTab] = useState<AttTab>('daily');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [page, setPage] = useState(1);
+
+  const now = new Date();
+  const [summaryYear, setSummaryYear] = useState(now.getFullYear());
+  const [summaryMonth, setSummaryMonth] = useState(now.getMonth() + 1);
+
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [manualEmpId, setManualEmpId] = useState('');
+  const [manualDate, setManualDate] = useState('');
+  const [manualIn, setManualIn] = useState('');
+  const [manualOut, setManualOut] = useState('');
+  const [manualStatus, setManualStatus] = useState('');
+  const [manualNotes, setManualNotes] = useState('');
+
+  const [corrTarget, setCorrTarget] = useState<AttendanceDailyItem | null>(null);
+  const [corrIn, setCorrIn] = useState('');
+  const [corrOut, setCorrOut] = useState('');
+  const [corrStatus, setCorrStatus] = useState('');
+  const [corrReason, setCorrReason] = useState('');
+
+  const [reviewTarget, setReviewTarget] = useState<AttendanceCorrectionItem | null>(null);
+  const [reviewNotes, setReviewNotes] = useState('');
+
+  const [showShiftModal, setShowShiftModal] = useState(false);
+  const [shiftName, setShiftName] = useState('');
+  const [shiftDeptId, setShiftDeptId] = useState('');
+  const [shiftStart, setShiftStart] = useState('09:00');
+  const [shiftEnd, setShiftEnd] = useState('18:00');
+  const [shiftOvernight, setShiftOvernight] = useState(false);
+  const [shiftGraceLate, setShiftGraceLate] = useState('15');
+  const [shiftWeeklyOff, setShiftWeeklyOff] = useState<string[]>(['sunday']);
+
+  const [holidayDate, setHolidayDate] = useState('');
+  const [holidayName, setHolidayName] = useState('');
+
+  const [punchCsvFile, setPunchCsvFile] = useState<File | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const departmentsQuery = useQuery({
+    queryKey: ['departments'],
+    queryFn: async () => (await api.get<{ data: DepartmentItem[] }>('/departments')).data.data,
+    enabled: canViewShifts,
+  });
+
+  const statusesQuery = useQuery({
+    queryKey: ['attendance-statuses'],
+    queryFn: async () => (await api.get<{ data: AttendanceStatusItem[] }>('/attendance/statuses')).data.data,
+  });
+
+  const employeesQuery = useQuery({
+    queryKey: ['employees-lookup'],
+    queryFn: async () => (await api.get<PaginatedResponse<EmployeeRecord>>('/employees', { params: { per_page: 100 } })).data.data,
+    enabled: canManage,
+  });
+
+  const dailyQuery = useQuery({
+    queryKey: ['attendance-daily', dateFrom, dateTo, statusFilter, departmentId, page],
+    queryFn: async () =>
+      (
+        await api.get<PaginatedResponse<AttendanceDailyItem>>('/attendance/daily', {
+          params: {
+            date_from: dateFrom || undefined,
+            date_to: dateTo || undefined,
+            status: statusFilter || undefined,
+            department_id: departmentId || undefined,
+            page,
+          },
+        })
+      ).data,
+    enabled: tab === 'daily',
+  });
+
+  const correctionsQuery = useQuery({
+    queryKey: ['attendance-corrections'],
+    queryFn: async () => (await api.get<PaginatedResponse<AttendanceCorrectionItem>>('/attendance/corrections')).data,
+    enabled: tab === 'corrections',
+  });
+
+  const summaryQuery = useQuery({
+    queryKey: ['attendance-summary', summaryYear, summaryMonth, departmentId],
+    queryFn: async () =>
+      (
+        await api.get<{ year: number; month: number; data: MonthlyAttendanceSummaryRow[] }>(
+          '/attendance/monthly-summary',
+          { params: { year: summaryYear, month: summaryMonth, department_id: departmentId || undefined } },
+        )
+      ).data,
+    enabled: tab === 'summary',
+  });
+
+  const shiftsQuery = useQuery({
+    queryKey: ['attendance-shifts'],
+    queryFn: async () => (await api.get<{ data: ShiftScheduleItem[] }>('/attendance/shifts')).data.data,
+    enabled: tab === 'policies' && canViewShifts,
+  });
+
+  const holidaysQuery = useQuery({
+    queryKey: ['attendance-holidays'],
+    queryFn: async () => (await api.get<{ data: HolidayItem[] }>('/attendance/holidays')).data.data,
+    enabled: tab === 'policies',
+  });
+
+  const syncLogsQuery = useQuery({
+    queryKey: ['attendance-sync-logs'],
+    queryFn: async () =>
+      (await api.get<{ biotime_live_agent_status: string; logs: BiometricSyncLogItem[] }>('/attendance/sync-logs')).data,
+    enabled: tab === 'policies' && canViewSync,
+  });
+
+  const manualMutation = useMutation({
+    mutationFn: async () => {
+      await api.post('/attendance/daily', {
+        employee_id: Number(manualEmpId),
+        attendance_date: manualDate,
+        check_in_dubai: manualIn || null,
+        check_out_dubai: manualOut || null,
+        status: manualStatus || null,
+        notes: manualNotes || null,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-daily'] });
+      setShowManualModal(false);
+      setErrorMsg(null);
+      setActionMsg('Attendance recorded.');
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to save attendance.')),
+  });
+
+  const submitCorrectionMutation = useMutation({
+    mutationFn: async () => {
+      if (!corrTarget) return;
+      await api.post('/attendance/corrections', {
+        attendance_daily_record_id: corrTarget.id,
+        check_in_dubai: corrIn || null,
+        check_out_dubai: corrOut || null,
+        status: corrStatus || null,
+        reason: corrReason,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-corrections'] });
+      setCorrTarget(null);
+      setCorrReason('');
+      setErrorMsg(null);
+      setActionMsg('Correction request submitted for approval.');
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to submit correction.')),
+  });
+
+  const reviewCorrectionMutation = useMutation({
+    mutationFn: async (decision: 'approved' | 'rejected') => {
+      if (!reviewTarget) return;
+      await api.post(`/attendance/corrections/${reviewTarget.id}/review`, {
+        decision,
+        review_notes: reviewNotes || null,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-corrections'] });
+      await queryClient.invalidateQueries({ queryKey: ['attendance-daily'] });
+      setReviewTarget(null);
+      setReviewNotes('');
+      setErrorMsg(null);
+      setActionMsg('Correction decision recorded.');
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to review correction.')),
+  });
+
+  const createShiftMutation = useMutation({
+    mutationFn: async () => {
+      await api.post('/attendance/shifts', {
+        name: shiftName,
+        department_id: shiftDeptId ? Number(shiftDeptId) : null,
+        start_time: shiftStart,
+        end_time: shiftEnd,
+        is_overnight: shiftOvernight,
+        grace_late_minutes: Number(shiftGraceLate || 0),
+        weekly_off_days: shiftWeeklyOff,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-shifts'] });
+      setShowShiftModal(false);
+      setShiftName('');
+      setErrorMsg(null);
+      setActionMsg('Shift schedule added.');
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to create shift.')),
+  });
+
+  const addHolidayMutation = useMutation({
+    mutationFn: async () => {
+      await api.post('/attendance/holidays', { holiday_date: holidayDate, name: holidayName });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-holidays'] });
+      setHolidayDate('');
+      setHolidayName('');
+      setErrorMsg(null);
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to add holiday.')),
+  });
+
+  const importPunchCsvMutation = useMutation({
+    mutationFn: async () => {
+      if (!punchCsvFile) return;
+      const fd = new FormData();
+      fd.append('file', punchCsvFile);
+      return (
+        await api.post<{ data: { sync_log: BiometricSyncLogItem; days_processed: number } }>(
+          '/attendance/import-punches-csv',
+          fd,
+          { headers: { 'Content-Type': 'multipart/form-data' } },
+        )
+      ).data.data;
+    },
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-sync-logs'] });
+      await queryClient.invalidateQueries({ queryKey: ['attendance-daily'] });
+      setPunchCsvFile(null);
+      setErrorMsg(null);
+      setActionMsg(
+        `CSV processed: ${res?.sync_log.records_inserted ?? 0} punches inserted, ${res?.sync_log.records_duplicate ?? 0} duplicates ignored.`,
+      );
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Punch CSV import failed.')),
+  });
+
+  const downloadPunchTemplate = () => {
+    const csv =
+      'pin_or_code,punch_time_dubai,device_sn,punch_state\n' +
+      '1001,2026-12-10 08:55:00,SA40-DXB-1,check_in\n' +
+      '1001,2026-12-10 18:05:00,SA40-DXB-1,check_out\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'biotime-punch-fallback-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-[#0C1744]">Attendance &amp; Shifts</h2>
+          <p className="text-sm text-slate-500">
+            Dubai local time (Asia/Dubai). Manual entries, audited corrections, configurable shifts, and CSV punch fallback.
+          </p>
+        </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setShowManualModal(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Record Attendance
+          </button>
+        )}
+      </div>
+
+      {actionMsg && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
+          <span>{actionMsg}</span>
+          <button type="button" onClick={() => setActionMsg(null)}><X className="h-4 w-4" /></button>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 flex items-center justify-between">
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)}><X className="h-4 w-4" /></button>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200">
+        {(
+          [
+            ['daily', 'Daily Records'],
+            ['corrections', 'Corrections'],
+            ['summary', 'Monthly Summary'],
+            ...(canViewShifts || canViewSync ? [['policies', 'Shifts, Holidays & BioTime']] : []),
+          ] as Array<[AttTab, string]>
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
+              tab === key ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Daily Records Tab */}
+      {tab === 'daily' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">All Statuses</option>
+              {statusesQuery.data?.map((s) => (
+                <option key={s.code} value={s.code}>{s.label}</option>
+              ))}
+            </select>
+            {canViewShifts && (
+              <select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">All Departments</option>
+                {departmentsQuery.data?.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {dailyQuery.isLoading ? (
+              <div className="p-8 text-center text-sm text-slate-500">Loading attendance records...</div>
+            ) : !dailyQuery.data?.data.length ? (
+              <div className="p-10 text-center text-sm text-slate-500">No attendance records found.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Employee</th>
+                      <th className="px-4 py-3">In / Out (Dubai)</th>
+                      <th className="px-4 py-3">Worked / Late / OT</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {dailyQuery.data.data.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 text-xs font-medium tabular-nums">{row.attendance_date}</td>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-[#0C1744]">{row.employee?.full_name}</div>
+                          <div className="text-xs text-slate-500">{row.employee?.employee_code} - {row.employee?.department?.name}</div>
+                        </td>
+                        <td className="px-4 py-3 text-xs tabular-nums">
+                          {row.check_in_dubai ?? '-'} / {row.check_out_dubai ?? '-'}
+                        </td>
+                        <td className="px-4 py-3 text-xs tabular-nums text-slate-600">
+                          {formatMinutes(row.worked_minutes)}
+                          {row.late_minutes > 0 ? ` | Late ${row.late_minutes}m` : ''}
+                          {row.overtime_minutes > 0 ? ` | OT ${row.overtime_minutes}m` : ''}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0C1744]">
+                              {row.status.replace('_', ' ')}
+                            </span>
+                            {row.is_locked && <Lock className="h-3.5 w-3.5 text-slate-400" aria-label="Locked" />}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {canManage && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCorrTarget(row);
+                                setCorrIn(row.check_in_dubai ?? '');
+                                setCorrOut(row.check_out_dubai ?? '');
+                                setCorrStatus(row.status);
+                              }}
+                              className="rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#0C1744] hover:bg-slate-100 cursor-pointer"
+                            >
+                              Request Correction
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Corrections Tab */}
+      {tab === 'corrections' && (
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          {correctionsQuery.isLoading ? (
+            <div className="p-8 text-center text-sm text-slate-500">Loading corrections...</div>
+          ) : !correctionsQuery.data?.data.length ? (
+            <div className="p-10 text-center text-sm text-slate-500">No attendance correction requests found.</div>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Employee &amp; Date</th>
+                  <th className="px-4 py-3">Original -&gt; Proposed</th>
+                  <th className="px-4 py-3">Reason</th>
+                  <th className="px-4 py-3">Status</th>
+                  {canApprove && <th className="px-4 py-3 text-right">Review</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {correctionsQuery.data.data.map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0C1744]">{c.daily_record?.employee?.full_name}</div>
+                      <div className="text-xs text-slate-500 tabular-nums">{c.daily_record?.attendance_date?.slice(0, 10)}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs tabular-nums">
+                      <div>Old: {String(c.original_snapshot.check_in_dubai ?? '-')} / {String(c.original_snapshot.check_out_dubai ?? '-')}</div>
+                      <div className="text-[#FF6800] font-medium">New: {String(c.proposed_snapshot.check_in_dubai ?? '-')} / {String(c.proposed_snapshot.check_out_dubai ?? '-')}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">{c.reason}</td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize">{c.status}</span>
+                    </td>
+                    {canApprove && (
+                      <td className="px-4 py-3 text-right">
+                        {c.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => setReviewTarget(c)}
+                            className="rounded bg-[#0C1744] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1E2547] cursor-pointer"
+                          >
+                            Review
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* Monthly Summary Tab */}
+      {tab === 'summary' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <select value={summaryMonth} onChange={(e) => setSummaryMonth(Number(e.target.value))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              {Array.from({ length: 12 }, (_, idx) => (
+                <option key={idx + 1} value={idx + 1}>Month {idx + 1}</option>
+              ))}
+            </select>
+            <input type="number" value={summaryYear} onChange={(e) => setSummaryYear(Number(e.target.value))} className="w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {summaryQuery.isLoading ? (
+              <div className="p-8 text-center text-sm text-slate-500">Aggregating monthly attendance...</div>
+            ) : !summaryQuery.data?.data.length ? (
+              <div className="p-10 text-center text-sm text-slate-500">No active employees in scope.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Employee</th>
+                      <th className="px-3 py-3">Present</th>
+                      <th className="px-3 py-3">Late</th>
+                      <th className="px-3 py-3">Absent</th>
+                      <th className="px-3 py-3">Incomplete</th>
+                      <th className="px-3 py-3">Worked</th>
+                      <th className="px-3 py-3">OT</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {summaryQuery.data.data.map((r) => (
+                      <tr key={r.employee_id}>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-[#0C1744]">{r.full_name}</div>
+                          <div className="text-slate-500">{r.employee_code} - {r.department}</div>
+                        </td>
+                        <td className="px-3 py-3">{r.present_days}</td>
+                        <td className="px-3 py-3">{r.late_days}</td>
+                        <td className="px-3 py-3">{r.absent_days}</td>
+                        <td className="px-3 py-3">{r.incomplete_days}</td>
+                        <td className="px-3 py-3 font-medium">{formatMinutes(r.total_worked_minutes)}</td>
+                        <td className="px-3 py-3 font-medium text-[#FF6800]">{formatMinutes(r.total_overtime_minutes)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Policies, Shifts & BioTime Tab */}
+      {tab === 'policies' && (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            <strong>ZKTeco BioTime 9.5 Live Sync Status:</strong> Gated pending Dubai IT technical inspection
+            (see <code className="font-mono">docs/05-biotime-discovery-checklist.md</code>). Use the CSV Punch
+            Fallback below to import exported BioTime punch logs safely without creating duplicates.
+          </div>
+
+          {/* Shift Schedules */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[#FF6800]" />
+                <h3 className="text-base font-bold text-[#0C1744]">Configurable Shift Schedules</h3>
+              </div>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => setShowShiftModal(true)}
+                  className="rounded-lg bg-[#0C1744] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Add Shift
+                </button>
+              )}
+            </div>
+            {!shiftsQuery.data?.length ? (
+              <p className="text-xs text-slate-500">No shift schedules configured yet. Add department or default shifts once confirmed by client.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {shiftsQuery.data.map((s) => (
+                  <div key={s.id} className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+                    <div className="font-bold text-[#0C1744]">{s.name}</div>
+                    <div className="text-slate-600 mt-1 tabular-nums">
+                      {s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)} {s.is_overnight ? '(Overnight)' : ''} | Grace: {s.grace_late_minutes}m
+                    </div>
+                    <div className="text-slate-500 mt-1">
+                      Dept: {s.department?.name ?? 'All (Default)'} | Off: {s.weekly_off_days.join(', ')}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Holidays */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-[#FF6800]" />
+              <h3 className="text-base font-bold text-[#0C1744]">Company Holidays</h3>
+            </div>
+            {canManage && (
+              <div className="flex flex-wrap gap-2">
+                <input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} className="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+                <input value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="Holiday name" className="rounded border border-slate-300 px-3 py-1.5 text-xs flex-1 min-w-48" />
+                <button
+                  type="button"
+                  disabled={!holidayDate || !holidayName.trim() || addHolidayMutation.isPending}
+                  onClick={() => addHolidayMutation.mutate()}
+                  className="rounded bg-[#0C1744] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  Add Holiday
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {holidaysQuery.data?.map((h) => (
+                <span key={h.id} className="rounded-md border border-slate-200 bg-[#F8F8F8] px-2.5 py-1 text-xs">
+                  <strong>{h.holiday_date.slice(0, 10)}</strong>: {h.name}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* CSV Fallback Upload & Sync Logs */}
+          {canManage && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-[#0C1744]">BioTime CSV Punch Fallback Import</h3>
+                <button type="button" onClick={downloadPunchTemplate} className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6800] hover:underline cursor-pointer">
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Template CSV
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <input type="file" accept=".csv,text/csv" onChange={(e) => setPunchCsvFile(e.target.files?.[0] ?? null)} className="text-xs" />
+                <button
+                  type="button"
+                  disabled={!punchCsvFile || importPunchCsvMutation.isPending}
+                  onClick={() => importPunchCsvMutation.mutate()}
+                  className="inline-flex items-center gap-1.5 rounded bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Import Raw Punches
+                </button>
+              </div>
+              {syncLogsQuery.data?.logs.length ? (
+                <div className="mt-3 text-xs text-slate-600 space-y-1">
+                  {syncLogsQuery.data.logs.slice(0, 5).map((log) => (
+                    <div key={log.id} className="flex justify-between border-t border-slate-100 pt-1.5">
+                      <span>{log.source} ({log.status})</span>
+                      <span className="tabular-nums">Inserted: {log.records_inserted} | Duplicates: {log.records_duplicate}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Manual Attendance Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
+            <h3 className="text-base font-bold text-[#0C1744]">Record Manual Attendance</h3>
+            <select value={manualEmpId} onChange={(e) => setManualEmpId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="">Select employee...</option>
+              {employeesQuery.data?.map((e) => (
+                <option key={e.id} value={e.id}>{e.employee_code} - {e.full_name}</option>
+              ))}
+            </select>
+            <input type="date" value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-slate-500">Check-In (Dubai)</label>
+                <input type="time" value={manualIn} onChange={(e) => setManualIn(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label className="text-xs text-slate-500">Check-Out (Dubai)</label>
+                <input type="time" value={manualOut} onChange={(e) => setManualOut(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+            </div>
+            <select value={manualStatus} onChange={(e) => setManualStatus(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="">Auto-detect status</option>
+              {statusesQuery.data?.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
+            </select>
+            <input value={manualNotes} onChange={(e) => setManualNotes(e.target.value)} placeholder="Notes (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowManualModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
+              <button type="button" disabled={!manualEmpId || !manualDate || manualMutation.isPending} onClick={() => manualMutation.mutate()} className="rounded-lg bg-[#0C1744] px-4 py-2 font-semibold text-white disabled:opacity-50">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Request Correction Modal */}
+      {corrTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
+            <h3 className="text-base font-bold text-[#0C1744]">Submit Attendance Correction</h3>
+            <p className="text-xs text-slate-500">{corrTarget.employee?.full_name} ({corrTarget.attendance_date})</p>
+            <div className="grid grid-cols-2 gap-2">
+              <input type="time" value={corrIn} onChange={(e) => setCorrIn(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" />
+              <input type="time" value={corrOut} onChange={(e) => setCorrOut(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <select value={corrStatus} onChange={(e) => setCorrStatus(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              {statusesQuery.data?.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}
+            </select>
+            <textarea value={corrReason} onChange={(e) => setCorrReason(e.target.value)} rows={2} placeholder="Mandatory reason for correction..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setCorrTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
+              <button type="button" disabled={corrReason.trim().length < 3 || submitCorrectionMutation.isPending} onClick={() => submitCorrectionMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Review Correction Modal */}
+      {reviewTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
+            <h3 className="text-base font-bold text-[#0C1744]">Review Correction</h3>
+            <p className="text-xs text-slate-600">{reviewTarget.reason}</p>
+            <textarea value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} rows={2} placeholder="Review notes (mandatory for rejection)..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setReviewTarget(null)} className="rounded-lg border border-slate-300 px-3 py-2">Cancel</button>
+              <button type="button" onClick={() => reviewCorrectionMutation.mutate('rejected')} className="rounded-lg border border-rose-300 px-3 py-2 font-semibold text-rose-700 hover:bg-rose-50">Reject</button>
+              <button type="button" onClick={() => reviewCorrectionMutation.mutate('approved')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 font-semibold text-white hover:bg-emerald-700">
+                <Check className="h-4 w-4" /> Approve &amp; Lock
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Shift Modal */}
+      {showShiftModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
+            <h3 className="text-base font-bold text-[#0C1744]">Add Shift Schedule</h3>
+            <input value={shiftName} onChange={(e) => setShiftName(e.target.value)} placeholder="Shift Name (e.g. Ops Day Shift)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <select value={shiftDeptId} onChange={(e) => setShiftDeptId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="">All Departments (Default)</option>
+              {departmentsQuery.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <input type="time" value={shiftStart} onChange={(e) => setShiftStart(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" />
+              <input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={shiftOvernight} onChange={(e) => setShiftOvernight(e.target.checked)} />
+              Overnight shift (crosses midnight)
+            </label>
+            <div>
+              <label className="block text-xs text-slate-500">Late Grace (minutes)</label>
+              <input type="number" min="0" value={shiftGraceLate} onChange={(e) => setShiftGraceLate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-500 mb-1">Weekly Off Days</label>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {['friday', 'saturday', 'sunday'].map((day) => (
+                  <label key={day} className="inline-flex items-center gap-1 capitalize">
+                    <input
+                      type="checkbox"
+                      checked={shiftWeeklyOff.includes(day)}
+                      onChange={(e) =>
+                        setShiftWeeklyOff((prev) =>
+                          e.target.checked ? [...prev, day] : prev.filter((d) => d !== day),
+                        )
+                      }
+                    />
+                    {day}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowShiftModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
+              <button type="button" disabled={!shiftName.trim() || createShiftMutation.isPending} onClick={() => createShiftMutation.mutate()} className="rounded-lg bg-[#0C1744] px-4 py-2 font-semibold text-white disabled:opacity-50">Save Shift</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

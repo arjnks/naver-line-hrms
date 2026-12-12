@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Domains\Employees\Http\Controllers;
+
+use App\Domains\Employees\Services\EmployeeService;
+use App\Domains\Organization\Models\Employee;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
+
+class EmployeeController extends Controller
+{
+    public function __construct(private readonly EmployeeService $employeeService) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $query = Employee::query()
+            ->with([
+                'department:id,code,name',
+                'designation:id,title',
+                'reportingManager:id,employee_code,full_name',
+            ])
+            ->orderBy('employee_code');
+
+        if ($user->hasPermission('employees.view_all')) {
+            // Full directory access (still zero salary data)
+        } elseif ($user->hasPermission('employees.view_team')) {
+            $query->where(function ($q) use ($user) {
+                $q->where('reporting_manager_id', $user->employee_id ?? -1);
+                if ($user->employee_id) {
+                    $q->orWhere('id', $user->employee_id);
+                }
+            });
+        } elseif ($user->hasPermission('employees.view_own')) {
+            $query->where('id', $user->employee_id ?? -1);
+        } else {
+            return response()->json(['message' => 'Forbidden.'], Response::HTTP_FORBIDDEN);
+        }
+
+        if ($search = $request->string('search')->trim()->value()) {
+            $query->where(function ($q) use ($search) {
+                $q->where('employee_code', 'like', "%{$search}%")
+                    ->orWhere('full_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        if ($departmentId = $request->integer('department_id')) {
+            $query->where('department_id', $departmentId);
+        }
+
+        if ($designationId = $request->integer('designation_id')) {
+            $query->where('designation_id', $designationId);
+        }
+
+        if ($status = $request->string('status')->trim()->value()) {
+            $query->where('employment_status', $status);
+        }
+
+        if ($empType = $request->string('employment_type')->trim()->value()) {
+            $query->where('employment_type', $empType);
+        }
+
+        if ($request->boolean('unlinked_only')) {
+            $query->whereDoesntHave('user');
+        }
+
+        return response()->json($query->paginate(min($request->integer('per_page', 15), 100)));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'employee_code' => ['required', 'string', 'max:40', 'unique:employees,employee_code'],
+            'biometric_pin' => ['nullable', 'string', 'max:40', 'unique:employees,biometric_pin'],
+            'full_name' => ['required', 'string', 'max:150'],
+            'department_id' => ['required', 'integer', 'exists:departments,id'],
+            'designation_id' => ['required', 'integer', 'exists:designations,id'],
+            'reporting_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
+            'employment_type' => ['sometimes', 'string', 'max:40'],
+            'employment_status' => ['sometimes', 'string', Rule::in(['active', 'resigned', 'terminated'])],
+            'date_of_joining' => ['required', 'date'],
+            'passport_number' => ['nullable', 'string', 'max:60'],
+            'passport_expiry' => ['nullable', 'date'],
+            'visa_type' => ['nullable', 'string', 'max:60'],
+            'visa_expiry' => ['nullable', 'date'],
+            'emirates_id_number' => ['nullable', 'string', 'max:60'],
+            'emirates_id_expiry' => ['nullable', 'date'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'residential_address' => ['nullable', 'string', 'max:1000'],
+            'bank_name' => ['nullable', 'string', 'max:120'],
+            'iban' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $employee = $this->employeeService->create($validated, $request->user());
+
+        return response()->json(['data' => $employee], Response::HTTP_CREATED);
+    }
+
+    public function show(Request $request, Employee $employee): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $this->canViewEmployee($user, $employee)) {
+            return response()->json(['message' => 'Forbidden.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $employee->load([
+            'department:id,code,name',
+            'designation:id,title',
+            'reportingManager:id,employee_code,full_name',
+            'user:id,employee_id,username,is_active,role_id',
+            'employmentHistory.department:id,name',
+            'employmentHistory.designation:id,title',
+            'employmentHistory.reportingManager:id,employee_code,full_name',
+            'employmentHistory.changedBy:id,username,name',
+        ]);
+
+        return response()->json(['data' => $employee]);
+    }
+
+    public function update(Request $request, Employee $employee): JsonResponse
+    {
+        $validated = $request->validate([
+            'employee_code' => ['sometimes', 'string', 'max:40', Rule::unique('employees', 'employee_code')->ignore($employee->id)],
+            'biometric_pin' => ['nullable', 'string', 'max:40', Rule::unique('employees', 'biometric_pin')->ignore($employee->id)],
+            'full_name' => ['sometimes', 'string', 'max:150'],
+            'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
+            'designation_id' => ['sometimes', 'integer', 'exists:designations,id'],
+            'reporting_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
+            'employment_type' => ['sometimes', 'string', 'max:40'],
+            'date_of_joining' => ['sometimes', 'date'],
+            'passport_number' => ['nullable', 'string', 'max:60'],
+            'passport_expiry' => ['nullable', 'date'],
+            'visa_type' => ['nullable', 'string', 'max:60'],
+            'visa_expiry' => ['nullable', 'date'],
+            'emirates_id_number' => ['nullable', 'string', 'max:60'],
+            'emirates_id_expiry' => ['nullable', 'date'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'residential_address' => ['nullable', 'string', 'max:1000'],
+            'bank_name' => ['nullable', 'string', 'max:120'],
+            'iban' => ['nullable', 'string', 'max:50'],
+            'effective_from' => ['nullable', 'date'],
+            'change_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $effectiveFrom = $validated['effective_from'] ?? null;
+        $notes = $validated['change_notes'] ?? null;
+        unset($validated['effective_from'], $validated['change_notes']);
+
+        $updated = $this->employeeService->update($employee, $validated, $request->user(), $effectiveFrom, $notes);
+
+        return response()->json(['data' => $updated]);
+    }
+
+    public function changeStatus(Request $request, Employee $employee): JsonResponse
+    {
+        $validated = $request->validate([
+            'employment_status' => ['required', 'string', Rule::in(['active', 'resigned', 'terminated'])],
+            'last_working_day' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $updated = $this->employeeService->changeStatus(
+            $employee,
+            $validated['employment_status'],
+            $validated['last_working_day'] ?? null,
+            $validated['notes'] ?? null,
+            $request->user(),
+        );
+
+        return response()->json(['data' => $updated]);
+    }
+
+    public function importCsv(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $result = $this->employeeService->importCsv($request->file('file'), $request->user());
+
+        return response()->json(['data' => $result], Response::HTTP_CREATED);
+    }
+
+    private function canViewEmployee(User $user, Employee $employee): bool
+    {
+        if ($user->hasPermission('employees.view_all')) {
+            return true;
+        }
+
+        if ($user->hasPermission('employees.view_team') && $user->employee_id) {
+            if ($employee->id === $user->employee_id || $employee->reporting_manager_id === $user->employee_id) {
+                return true;
+            }
+        }
+
+        return $user->hasPermission('employees.view_own') && $user->employee_id === $employee->id;
+    }
+}

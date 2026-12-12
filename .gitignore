@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.key
+*.pem
+
+# Dependencies & build outputs
+/hrms-api/vendor/
+/hrms-web/node_modules/
+/hrms-web/dist/
+/hrms-web/.vercel/
+
+# Local SQLite database & private uploads/logs & generated exports
+/hrms-api/database/*.sqlite
+/hrms-api/database/*.sqlite-journal
+/hrms-api/storage/app/private/documents/*
+!/hrms-api/storage/app/private/documents/.gitignore
+/hrms-api/storage/logs/*.log
+/bank-transfer-*.csv
+/naver-line-employee_master*.pdf
+/naver-line-employees-template.csv
+/payslip-*.pdf
+
+# OS & IDE files
+.DS_Store
+Thumbs.db

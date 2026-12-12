@@ -1,0 +1,71 @@
+databases:
+  - name: naver-line-hrms-db
+    databaseName: naver_line_hrms
+    user: hrms_app
+    plan: free
+
+services:
+  - type: web
+    name: naver-line-hrms-api
+    runtime: docker
+    dockerfilePath: ./hrms-api/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_NAME
+        value: NAVER LINE HRMS
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: HRMS_COMPANY_NAME
+        value: NAVER LINE
+      - key: HRMS_COMPANY_TAGLINE
+        value: We bring you the World.
+      - key: HRMS_BUSINESS_TIMEZONE
+        value: Asia/Dubai
+      - key: HRMS_CURRENCY
+        value: AED
+      - key: SESSION_DRIVER
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: naver-line-hrms-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: naver-line-hrms-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: naver-line-hrms-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: naver-line-hrms-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: naver-line-hrms-db
+          property: password
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_BOOTSTRAP_USERNAME
+        value: admin
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        generateValue: true
