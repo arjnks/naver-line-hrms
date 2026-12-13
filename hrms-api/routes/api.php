@@ -80,6 +80,8 @@ Route::prefix('v1')->group(function () {
 
         // Employee Salary Structures (Strict Confidentiality Isolation)
         Route::get('/salary-components', [SalaryStructureController::class, 'components'])->middleware('permission:salary.view,salary.manage');
+        Route::post('/salary-components', [SalaryStructureController::class, 'storeComponent'])->middleware('permission:salary.manage');
+        Route::delete('/salary-components/{component}', [SalaryStructureController::class, 'destroyComponent'])->middleware('permission:salary.manage');
         Route::get('/employees/{employee}/salary-structures', [SalaryStructureController::class, 'index']);
         Route::post('/employees/{employee}/salary-structures', [SalaryStructureController::class, 'store'])->middleware('permission:salary.manage');
 
@@ -130,6 +132,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/payroll/overtime', [PayrollController::class, 'overtimeList'])->middleware('permission:payroll.view_summary,payroll.prepare,attendance.manage');
         Route::post('/payroll/overtime', [PayrollController::class, 'storeOvertime'])->middleware('permission:payroll.prepare,attendance.manage');
         Route::post('/payroll/overtime/sync-attendance', [PayrollController::class, 'syncAttendanceOvertime'])->middleware('permission:payroll.prepare,attendance.manage');
+        Route::post('/payroll/overtime/approve-pending', [PayrollController::class, 'approvePendingOvertime'])->middleware('permission:payroll.prepare,attendance.correct_approve');
         Route::post('/payroll/overtime/{overtime}/review', [PayrollController::class, 'approveOvertime'])->middleware('permission:payroll.prepare,attendance.correct_approve');
 
         Route::get('/payroll/bonuses', [PayrollController::class, 'bonuses'])->middleware('permission:payroll.view_summary,payroll.prepare');

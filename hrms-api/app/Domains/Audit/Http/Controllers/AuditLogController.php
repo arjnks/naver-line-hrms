@@ -17,7 +17,7 @@ class AuditLogController extends Controller
             ->orderByDesc('id');
 
         if ($eventType = $request->string('event_type')->trim()->value()) {
-            $query->where('event_type', 'like', "%{$eventType}%");
+            $query->whereRaw('LOWER(event_type) LIKE ?', ['%'.mb_strtolower($eventType).'%']);
         }
 
         if ($actorId = $request->integer('actor_user_id')) {

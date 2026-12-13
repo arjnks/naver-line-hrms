@@ -40,6 +40,7 @@ export function PayrollPage() {
   const [otEmpId, setOtEmpId] = useState('');
   const [otDate, setOtDate] = useState('');
   const [otMinutes, setOtMinutes] = useState('');
+  const [otMultiplier, setOtMultiplier] = useState('');
   const [otNotes, setOtNotes] = useState('');
   const [otSyncYear, setOtSyncYear] = useState('2026');
   const [otSyncMonth, setOtSyncMonth] = useState('12');
@@ -170,8 +171,15 @@ export function PayrollPage() {
         setMsg(null);
         setErr('Payroll calculated with 0 employees. Assign a Salary Structure (Effective From <= cutoff date) and check Date of Joining <= cutoff date before finalizing.');
       } else {
-        setErr(null);
-        setMsg(`Payroll calculated for ${run.records.length} employee(s).`);
+        const pendingOt = run.records.reduce((s, r) => s + (r.calculation_meta_json?.pending_ot_count ?? 0), 0);
+        const unsyncedOt = run.records.reduce((s, r) => s + (r.calculation_meta_json?.unsynced_attendance_ot_count ?? 0), 0);
+        if (pendingOt > 0 || unsyncedOt > 0) {
+          setErr(`Calculated ${run.records.length} employee(s), but ${pendingOt} pending Overtime entry/entries and ${unsyncedOt} unsynced Attendance OT entry/entries exist for this month. Sync & approve them in the Overtime tab, then click Calculate again.`);
+          setMsg(null);
+        } else {
+          setErr(null);
+          setMsg(`Payroll calculated for ${run.records.length} employee(s).`);
+        }
       }
     },
     onError: (e) => setErr(extractErrorMessage(e, 'Calculation failed.')),
@@ -210,16 +218,35 @@ export function PayrollPage() {
         employee_id: Number(otEmpId),
         work_date: otDate,
         approved_minutes: Number(otMinutes),
+        rate_multiplier: otMultiplier ? Number(otMultiplier) : null,
         notes: otNotes || null,
       });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['payroll-overtime'] });
       setOtMinutes('');
+      setOtMultiplier('');
       setOtNotes('');
-      setMsg('Overtime entry logged.');
+      setErr(null);
+      setMsg('Overtime entry logged (pending approval before payroll calculation).');
     },
     onError: (e) => setErr(extractErrorMessage(e, 'Failed to log overtime.')),
+  });
+
+  const approvePendingOtMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post<{ data: { approved_count: number } }>('/payroll/overtime/approve-pending', {
+        year: Number(otSyncYear),
+        month: Number(otSyncMonth),
+      });
+      return res.data.data;
+    },
+    onSuccess: async (summary) => {
+      await queryClient.invalidateQueries({ queryKey: ['payroll-overtime'] });
+      setErr(null);
+      setMsg(`Approved ${summary.approved_count} pending overtime record(s) for ${otSyncYear}-${otSyncMonth.padStart(2, '0')}. Recalculate open payroll runs to apply.`);
+    },
+    onError: (e) => setErr(extractErrorMessage(e, 'Failed to bulk approve overtime.')),
   });
 
   const reviewOtMutation = useMutation({
@@ -506,7 +533,8 @@ export function PayrollPage() {
                       <th className="px-3 py-2">Emp</th>
                       <th className="px-3 py-2">Paid Days</th>
                       <th className="px-3 py-2">Gross</th>
-                      <th className="px-3 py-2">Variable Earnings</th>
+                      <th className="px-3 py-2">Overtime</th>
+                      <th className="px-3 py-2">Other Var.</th>
                       <th className="px-3 py-2">Deductions</th>
                       <th className="px-3 py-2">Net</th>
                       <th className="px-3 py-2 text-right">Payslip</th>
@@ -518,8 +546,11 @@ export function PayrollPage() {
                         <td className="px-3 py-2 font-medium text-[#0C1744]">{rec.employee_code_snap} - {rec.employee_name_snap}</td>
                         <td className="px-3 py-2">{rec.paid_days ?? '-'}</td>
                         <td className="px-3 py-2">AED {rec.gross_salary}</td>
+                        <td className="px-3 py-2 font-medium text-[#0C1744]">
+                          AED {rec.overtime_amount} ({rec.overtime_minutes ?? 0}m)
+                        </td>
                         <td className="px-3 py-2">
-                          AED {(Number(rec.overtime_amount) + Number(rec.bonus_amount) + Number(rec.incentive_amount) + Number(rec.other_earnings ?? 0)).toFixed(2)}
+                          AED {(Number(rec.bonus_amount) + Number(rec.incentive_amount) + Number(rec.other_earnings ?? 0)).toFixed(2)}
                         </td>
                         <td className="px-3 py-2 text-rose-700">AED {rec.total_deductions}</td>
                         <td className="px-3 py-2 font-bold">AED {rec.net_salary}</td>
@@ -542,7 +573,7 @@ export function PayrollPage() {
                     ))}
                     {!runDetailQuery.data.records?.length && (
                       <tr>
-                        <td colSpan={7} className="px-3 py-6 text-center text-slate-500">
+                        <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
                           No payslip records generated for this run. Ensure employees have a Salary Structure assigned (Effective From &lt;= cutoff date) and Date of Joining &lt;= cutoff date, then click Calculate.
                         </td>
                       </tr>
@@ -575,6 +606,16 @@ export function PayrollPage() {
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Sync from Attendance
                   </button>
+                  {canOtApprove && (
+                    <button
+                      type="button"
+                      disabled={approvePendingOtMutation.isPending}
+                      onClick={() => approvePendingOtMutation.mutate()}
+                      className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" /> Approve All Pending
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap gap-2 text-xs">
@@ -584,6 +625,7 @@ export function PayrollPage() {
                 </select>
                 <input type="date" value={otDate} onChange={(e) => setOtDate(e.target.value)} className="rounded border border-slate-300 px-2.5 py-2" />
                 <input type="number" min="1" value={otMinutes} onChange={(e) => setOtMinutes(e.target.value)} placeholder="Minutes (e.g. 120)" className="w-36 rounded border border-slate-300 px-2.5 py-2" />
+                <input type="number" step="0.05" min="1" max="5" value={otMultiplier} onChange={(e) => setOtMultiplier(e.target.value)} placeholder="Mult (default 1.25)" className="w-32 rounded border border-slate-300 px-2.5 py-2" />
                 <input value={otNotes} onChange={(e) => setOtNotes(e.target.value)} placeholder="Notes" className="flex-1 min-w-36 rounded border border-slate-300 px-2.5 py-2" />
                 <button type="button" disabled={!otEmpId || !otDate || !otMinutes} onClick={() => createOtMutation.mutate()} className="rounded bg-[#0C1744] px-3.5 py-2 font-semibold text-white disabled:opacity-50">Log Overtime</button>
               </div>

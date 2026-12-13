@@ -24,10 +24,11 @@ class UserController extends Controller
             ->orderByDesc('id');
 
         if ($search = $request->string('search')->trim()->value()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('username', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $needle = '%'.mb_strtolower($search).'%';
+            $query->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(username) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(name) LIKE ?', [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ?", [$needle]);
             });
         }
 

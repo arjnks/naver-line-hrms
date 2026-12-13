@@ -191,6 +191,16 @@ class ExpiryAlertsRecruitmentPerformanceTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.status', 'completed')
             ->assertJsonPath('data.overall_score', '4.50');
+
+        // HR downloads appraisal report as PDF and XLSX; employee forbidden
+        Sanctum::actingAs($hr);
+        $pdfRes = $this->get('/api/v1/reports/performance_appraisals?year=2026&format=pdf')->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
+        $xlsxRes = $this->get('/api/v1/reports/performance_appraisals?year=2026&format=xlsx')->assertOk();
+        $this->assertStringContainsString('spreadsheetml.sheet', (string) $xlsxRes->headers->get('content-type'));
+
+        Sanctum::actingAs($staffUser);
+        $this->get('/api/v1/reports/performance_appraisals?year=2026&format=pdf')->assertForbidden();
     }
 
     public function test_biotime_json_push_endpoint_ingests_and_deduplicates_punches(): void

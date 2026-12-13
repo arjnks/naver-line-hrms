@@ -62,7 +62,7 @@
     </tr>
     <tr>
         <td class="label">Paid Days / Unpaid</td>
-        <td>{{ $record->paid_days }} / {{ $record->unpaid_leave_days }}</td>
+        <td>{{ $record->paid_days }} / {{ $record->unpaid_leave_days }} (OT: {{ $record->overtime_minutes ?? 0 }} mins)</td>
         <td class="label">Bank / IBAN</td>
         <td>{{ $record->bank_name_snap ?? '-' }} / {{ $record->iban_snap ?? '-' }}</td>
     </tr>

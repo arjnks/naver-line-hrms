@@ -468,6 +468,10 @@ export interface PayrollRecordItem {
   total_earnings: string;
   total_deductions: string;
   net_salary: string;
+  calculation_meta_json?: {
+    pending_ot_count?: number;
+    unsynced_attendance_ot_count?: number;
+  } | null;
   lines?: PayrollRecordLineItem[];
   payroll_run?: { id: number; period_year: number; period_month: number; status: string };
 }

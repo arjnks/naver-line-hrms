@@ -254,9 +254,23 @@ class PayrollService
                     2
                 );
 
-                // Deductions: Proration + Unpaid Leave + Absent (if configured) + Loans + Other Adjustments
+                // Recurring deductions defined inside employee salary structure + Unpaid Leave + Absent + Loans + Other Adjustments
                 $empDeductions = '0.00';
                 $deductionLines = [];
+
+                foreach ($structure->items as $sItem) {
+                    if ($sItem->component?->component_type === 'deduction' && (float) $sItem->amount > 0) {
+                        $amt = number_format((float) $sItem->amount, 2, '.', '');
+                        $empDeductions = bcadd($empDeductions, $amt, 2);
+                        $deductionLines[] = [
+                            'code' => $sItem->component->code,
+                            'label' => $sItem->component->name,
+                            'amount' => $amt,
+                            'source_type' => null,
+                            'source_id' => null,
+                        ];
+                    }
+                }
 
                 if ($nonEmployedDays > 0) {
                     $dailyGrossRate = bcdiv($grossSalary, $divisor, 4);
@@ -369,12 +383,27 @@ class PayrollService
                         'policy_name' => $policy->name,
                         'daily_divisor' => $divisor,
                         'calendar_days' => $calendarDaysInMonth,
+                        'pending_ot_count' => OvertimeRecord::query()
+                            ->where('employee_id', $emp->id)
+                            ->where('status', 'pending')
+                            ->whereBetween('work_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+                            ->count(),
+                        'unsynced_attendance_ot_count' => AttendanceDailyRecord::query()
+                            ->where('employee_id', $emp->id)
+                            ->where('overtime_minutes', '>', 0)
+                            ->whereBetween('attendance_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+                            ->whereNotExists(function ($q) {
+                                $q->select(DB::raw(1))
+                                    ->from('overtime_records')
+                                    ->whereColumn('overtime_records.attendance_daily_record_id', 'attendance_daily_records.id');
+                            })
+                            ->count(),
                     ],
                 ]);
 
                 // Itemized Earnings Lines
                 foreach ($structure->items as $sItem) {
-                    if ((float) $sItem->amount > 0) {
+                    if ($sItem->component?->component_type === 'earning' && (float) $sItem->amount > 0) {
                         PayrollRecordLine::query()->create([
                             'payroll_record_id' => $record->id,
                             'line_type' => 'earning',
@@ -586,6 +615,29 @@ class PayrollService
         );
 
         return ['created' => $created, 'skipped' => $skipped];
+    }
+
+    public function approvePendingOvertime(int $year, int $month, User $actor): int
+    {
+        $tz = DubaiTime::timezone();
+        $periodStart = CarbonImmutable::create($year, $month, 1, 0, 0, 0, $tz)->startOfMonth();
+        $periodEnd = $periodStart->endOfMonth();
+
+        $count = OvertimeRecord::query()
+            ->where('status', 'pending')
+            ->whereBetween('work_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->update([
+                'status' => 'approved',
+                'approved_by' => $actor->id,
+            ]);
+
+        $this->auditLogger->record(
+            eventType: 'overtime.bulk_approved',
+            newValues: ['year' => $year, 'month' => $month, 'approved_count' => $count],
+            actorUserId: $actor->id,
+        );
+
+        return $count;
     }
 
     private function lockPeriodDependencies(PayrollRun $run): void

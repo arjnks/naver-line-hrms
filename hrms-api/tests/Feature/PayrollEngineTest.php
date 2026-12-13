@@ -357,4 +357,57 @@ class PayrollEngineTest extends TestCase
         $this->deleteJson("/api/v1/payroll/runs/{$draftId}")->assertOk();
         $this->assertDatabaseMissing('payroll_runs', ['id' => $draftId]);
     }
+
+    public function test_bulk_approve_overtime_and_deduction_salary_component(): void
+    {
+        $accountant = User::factory()->withRole(Role::ACCOUNTANT)->create();
+        $basic = SalaryComponent::query()->where('code', 'BASIC')->firstOrFail();
+
+        Sanctum::actingAs($accountant);
+        $dedComp = $this->postJson('/api/v1/salary-components', [
+            'name' => 'Staff Housing Co-Pay',
+            'component_type' => 'deduction',
+        ])->assertCreated();
+
+        app(SalaryStructureService::class)->assignStructure($this->empA, '2026-10-01', [
+            ['salary_component_id' => $basic->id, 'amount' => 4800],
+            ['salary_component_id' => $dedComp->json('data.id'), 'amount' => 200],
+        ], 'With deduction component', $accountant);
+
+        $this->postJson('/api/v1/payroll/overtime', [
+            'employee_id' => $this->empA->id,
+            'work_date' => '2026-10-10',
+            'approved_minutes' => 120,
+        ])->assertCreated();
+
+        // Bulk approve pending OT for 2026-10
+        $this->postJson('/api/v1/payroll/overtime/approve-pending', [
+            'year' => 2026,
+            'month' => 10,
+        ])->assertOk()->assertJsonPath('data.approved_count', 1);
+
+        $polRes = $this->postJson('/api/v1/payroll/policies', [
+            'name' => 'OT + Deduction Test Policy',
+            'daily_rate_basis' => 'fixed_days',
+            'fixed_days_divisor' => 30,
+            'overtime_base' => 'basic_salary',
+            'overtime_monthly_hours' => 240,
+            'overtime_rate_multiplier' => 1.25,
+            'unpaid_leave_deduction_basis' => 'gross_daily',
+            'absent_deduction_basis' => 'none',
+        ])->assertCreated();
+
+        $runRes = $this->postJson('/api/v1/payroll/runs', [
+            'period_year' => 2026,
+            'period_month' => 10,
+            'cutoff_date' => '2026-10-31',
+            'payroll_policy_id' => $polRes->json('data.id'),
+        ])->assertCreated();
+
+        // Basic 4800 / 240 * 2h * 1.25 = 50.00 OT; Net = 4800 + 50 - 200 = 4650.00
+        $calcRes = $this->postJson('/api/v1/payroll/runs/'.$runRes->json('data.id').'/calculate')->assertOk();
+        $this->assertSame('50.00', $calcRes->json('data.records.0.overtime_amount'));
+        $this->assertSame('200.00', $calcRes->json('data.total_deductions'));
+        $this->assertSame('4650.00', $calcRes->json('data.total_net'));
+    }
 }

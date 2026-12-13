@@ -44,11 +44,12 @@ class EmployeeController extends Controller
         }
 
         if ($search = $request->string('search')->trim()->value()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('employee_code', 'like', "%{$search}%")
-                    ->orWhere('full_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+            $needle = '%'.mb_strtolower($search).'%';
+            $query->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(employee_code) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(full_name) LIKE ?', [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ?", [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(phone, '')) LIKE ?", [$needle]);
             });
         }
 

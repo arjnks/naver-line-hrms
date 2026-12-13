@@ -125,6 +125,22 @@ class PayrollController extends Controller
         return response()->json(['data' => $summary]);
     }
 
+    public function approvePendingOvertime(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2020', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $count = $this->payrollService->approvePendingOvertime(
+            (int) $validated['year'],
+            (int) $validated['month'],
+            $request->user(),
+        );
+
+        return response()->json(['data' => ['approved_count' => $count]]);
+    }
+
     public function adjustments(Request $request): JsonResponse
     {
         $query = PayrollAdjustment::query()

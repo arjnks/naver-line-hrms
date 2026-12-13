@@ -227,4 +227,51 @@ class EmployeeManagementTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'data');
     }
+
+    public function test_case_insensitive_search_promotion_and_salary_component_crud(): void
+    {
+        $admin = User::factory()->withRole(Role::ADMIN)->create();
+        $this->seed(\Database\Seeders\SalaryComponentSeeder::class);
+
+        $emp = Employee::query()->create([
+            'employee_code' => 'NL-SRCH-1',
+            'full_name' => 'Zayd Al Mansoori',
+            'department_id' => $this->salesDept->id,
+            'designation_id' => $this->salesExec->id,
+            'date_of_joining' => '2026-01-01',
+            'email' => 'contact@company.ae',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        // Lowercase query must match capitalized full_name regardless of email
+        $this->getJson('/api/v1/employees?search=zayd')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.employee_code', 'NL-SRCH-1');
+
+        // Promotion updates designation and logs history with effective_from
+        $this->patchJson("/api/v1/employees/{$emp->id}", [
+            'department_id' => $this->opsDept->id,
+            'designation_id' => $this->opsExec->id,
+            'effective_from' => '2026-07-01',
+            'change_notes' => 'Promoted to Operations Executive',
+        ])->assertOk()->assertJsonPath('data.designation.id', $this->opsExec->id);
+
+        $this->assertDatabaseHas('employee_employment_history', [
+            'employee_id' => $emp->id,
+            'designation_id' => $this->opsExec->id,
+            'notes' => 'Promoted to Operations Executive',
+        ]);
+
+        // Custom salary component create + delete
+        $compRes = $this->postJson('/api/v1/salary-components', [
+            'name' => 'Medical Allowance',
+            'component_type' => 'earning',
+        ])->assertCreated();
+
+        $compId = $compRes->json('data.id');
+        $this->deleteJson("/api/v1/salary-components/{$compId}")->assertOk();
+        $this->assertDatabaseMissing('salary_components', ['id' => $compId]);
+    }
 }

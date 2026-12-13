@@ -10,6 +10,7 @@ use App\Domains\Organization\Models\Employee;
 use App\Domains\Payroll\Models\OvertimeRecord;
 use App\Domains\Payroll\Models\PayrollRecord;
 use App\Domains\Payroll\Models\PayrollRun;
+use App\Domains\Performance\Models\PerformanceAppraisal;
 use App\Domains\Settlement\Models\FinalSettlement;
 use App\Models\User;
 use App\Support\DubaiTime;
@@ -47,6 +48,7 @@ class ReportService
             'end_of_service' => $this->endOfServiceReport($deptId),
             'department_salary_cost' => $this->departmentSalaryCostReport($year, $month),
             'annual_payroll_summary' => $this->annualPayrollSummary($year),
+            'performance_appraisals' => $this->performanceAppraisalsReport($year, $deptId, $empId),
             default => throw new NotFoundHttpException("Unknown report '{$reportKey}'."),
         };
 
@@ -416,6 +418,36 @@ class ReportService
             'title' => "Annual Payroll Summary ({$year}) - AED",
             'permission' => 'reports.financial',
             'columns' => ['Period', 'Type', 'Employees', 'Total Gross', 'Total Earnings', 'Total Deductions', 'Total Net', 'Status'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function performanceAppraisalsReport(int $year, ?int $deptId, ?int $empId): array
+    {
+        $rows = PerformanceAppraisal::query()
+            ->with(['cycle:id,name,period_start,period_end', 'employee.department:id,name'])
+            ->whereHas('cycle', fn ($q) => $q->whereDate('period_end', '>=', "{$year}-01-01")->whereDate('period_start', '<=', "{$year}-12-31"))
+            ->when($deptId, fn ($q) => $q->whereHas('employee', fn ($sq) => $sq->where('department_id', $deptId)))
+            ->when($empId, fn ($q) => $q->where('employee_id', $empId))
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (PerformanceAppraisal $a) => [
+                $a->employee?->employee_code ?? '-',
+                $a->employee?->full_name ?? '-',
+                $a->employee?->department?->name ?? '-',
+                $a->cycle?->name ?? '-',
+                $a->cycle ? ($a->cycle->period_start->toDateString().' to '.$a->cycle->period_end->toDateString()) : '-',
+                $a->self_rating !== null ? "{$a->self_rating}/5" : '-',
+                $a->manager_rating !== null ? "{$a->manager_rating}/5" : '-',
+                $a->overall_score ?? '-',
+                str_replace('_', ' ', ucfirst($a->status)),
+            ])
+            ->all();
+
+        return [
+            'title' => "Performance Appraisal Report ({$year})",
+            'permission' => 'reports.hr',
+            'columns' => ['Emp ID', 'Name', 'Department', 'Cycle', 'Period', 'Self Rating', 'Manager Rating', 'Overall Score', 'Status'],
             'rows' => $rows,
         ];
     }

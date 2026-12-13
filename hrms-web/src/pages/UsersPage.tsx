@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Link2, Plus, Search, ShieldAlert, UserCheck, UserX, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Link2, Plus, Search, ShieldAlert, UserCheck, UserX, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -33,6 +33,8 @@ export function UsersPage() {
   const [linkTarget, setLinkTarget] = useState<UserRecord | null>(null);
   const [selectedLinkEmpId, setSelectedLinkEmpId] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showCreatePwd, setShowCreatePwd] = useState(false);
+  const [showResetPwd, setShowResetPwd] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const rolesQuery = useQuery({
@@ -448,7 +450,17 @@ export function UsersPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Password *</label>
-                <input type="password" {...register('password')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <div className="relative mt-1">
+                  <input type={showCreatePwd ? 'text' : 'password'} {...register('password')} className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-10 text-sm" />
+                  <button
+                    type="button"
+                    onClick={() => setShowCreatePwd((v) => !v)}
+                    aria-label={showCreatePwd ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showCreatePwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 {errors.password && <p className="mt-1 text-xs text-rose-600">{errors.password.message}</p>}
               </div>
               <div className="flex justify-end gap-2 pt-3">
@@ -531,13 +543,23 @@ export function UsersPage() {
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-[#0C1744]">Reset Password: {resetTarget.username}</h3>
             <p className="mt-1 text-xs text-slate-500">Min 8 characters with uppercase, lowercase, and a number.</p>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password"
-              className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="relative mt-3">
+              <input
+                type={showResetPwd ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-10 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowResetPwd((v) => !v)}
+                aria-label={showResetPwd ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                {showResetPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"

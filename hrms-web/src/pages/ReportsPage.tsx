@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/auth-context';
@@ -19,6 +20,7 @@ const REPORT_CATALOG: ReportMeta[] = [
   { key: 'overtime', label: '7. Overtime Report', permission: 'reports.hr' },
   { key: 'visa_expiry', label: '10. Visa Expiry Report', permission: 'reports.hr' },
   { key: 'passport_expiry', label: '11. Passport Expiry Report', permission: 'reports.hr' },
+  { key: 'performance_appraisals', label: '15. Performance Appraisal Report', permission: 'reports.hr' },
   { key: 'monthly_payroll_summary', label: '5. Monthly Payroll Summary', permission: 'reports.financial' },
   { key: 'loan_and_advance', label: '8. Loan and Advance Report', permission: 'reports.financial' },
   { key: 'salary_increments', label: '9. Salary Increment Report', permission: 'reports.financial' },
@@ -64,14 +66,28 @@ export function ReportsPage() {
       const res = await api.get(`/reports/${selectedKey}`, {
         params: { format, year, month, department_id: departmentId || undefined },
         responseType: 'blob',
+        headers: { Accept: '*/*' },
       });
       const url = URL.createObjectURL(res.data as Blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `naver-line-${selectedKey}.${format}`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
+      if (axios.isAxiosError(e) && e.response?.data instanceof Blob) {
+        try {
+          const parsed = JSON.parse(await e.response.data.text()) as { message?: string };
+          if (parsed.message) {
+            setExportErr(parsed.message);
+            return;
+          }
+        } catch {
+          // Fall through
+        }
+      }
       setExportErr(extractErrorMessage(e, `Failed to export ${format.toUpperCase()}.`));
     }
   };
