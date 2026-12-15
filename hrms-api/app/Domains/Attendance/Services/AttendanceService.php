@@ -8,6 +8,7 @@ use App\Domains\Attendance\Models\BiometricDevice;
 use App\Domains\Attendance\Models\BiometricRawPunch;
 use App\Domains\Attendance\Models\BiometricSyncLog;
 use App\Domains\Attendance\Models\ShiftSchedule;
+use App\Domains\Audit\Models\SystemSetting;
 use App\Domains\Audit\Services\AuditLogger;
 use App\Domains\Organization\Models\Employee;
 use App\Models\User;
@@ -256,6 +257,7 @@ class AttendanceService
                     'punch_time_dubai' => $assoc['punch_time_dubai'],
                     'device_sn' => ($assoc['device_sn'] ?? '') !== '' ? $assoc['device_sn'] : 'CSV-IMPORT',
                     'punch_state' => ($assoc['punch_state'] ?? '') !== '' ? $assoc['punch_state'] : 'unknown',
+                    'external_id' => null,
                     'raw' => $assoc,
                 ];
             }
@@ -269,12 +271,13 @@ class AttendanceService
     /**
      * Outbound JSON push endpoint for Dubai-side BioTime 9.5 relay agent.
      *
-     * @param  list<array{pin_or_code: string, punch_time_dubai: string, device_sn?: ?string, punch_state?: ?string}>  $punches
+     * @param  list<array{external_id?: ?string, pin_or_code: string, punch_time_dubai: string, device_sn?: ?string, punch_state?: ?string}>  $punches
      * @return array{sync_log: BiometricSyncLog, days_processed: int, unmapped_pins: list<string>}
      */
     public function importJsonPunches(array $punches, User $actor): array
     {
         $rows = array_map(fn (array $item) => [
+            'external_id' => ! empty($item['external_id']) ? trim((string) $item['external_id']) : null,
             'pin_or_code' => trim($item['pin_or_code']),
             'punch_time_dubai' => trim($item['punch_time_dubai']),
             'device_sn' => ! empty($item['device_sn']) ? trim((string) $item['device_sn']) : 'BIOTIME-RELAY',
@@ -282,11 +285,17 @@ class AttendanceService
             'raw' => $item,
         ], $punches);
 
-        return $this->ingestPunchRows($rows, 'biotime_agent', 'attendance.biotime_punches_pushed', $actor);
+        $result = $this->ingestPunchRows($rows, 'biotime_agent', 'attendance.biotime_punches_pushed', $actor);
+
+        $state = $this->loadRelayState();
+        $state['last_sync_at_utc'] = now('UTC')->toIso8601String();
+        $this->saveRelayState($state, $actor->id);
+
+        return $result;
     }
 
     /**
-     * @param  list<array{pin_or_code: string, punch_time_dubai: string, device_sn: string, punch_state: string, raw: array<string, mixed>}>  $rows
+     * @param  list<array{external_id?: ?string, pin_or_code: string, punch_time_dubai: string, device_sn: string, punch_state: string, raw: array<string, mixed>}>  $rows
      * @return array{sync_log: BiometricSyncLog, days_processed: int, unmapped_pins: list<string>}
      */
     private function ingestPunchRows(array $rows, string $source, string $auditEvent, User $actor): array
@@ -313,10 +322,13 @@ class AttendanceService
             $punchedAtUtc = DubaiTime::toUtc($row['punch_time_dubai']);
             $punchedAtStr = $punchedAtUtc->format('Y-m-d H:i:s');
 
-            BiometricDevice::query()->firstOrCreate(
+            $device = BiometricDevice::query()->firstOrCreate(
                 ['device_sn' => $deviceSn],
                 ['device_name' => $deviceSn === 'CSV-IMPORT' ? 'CSV Fallback Import' : 'BioTime Terminal', 'is_active' => true],
             );
+            if ($source === 'biotime_agent') {
+                $device->forceFill(['last_heartbeat_at' => now('UTC')])->save();
+            }
 
             $alreadyExists = BiometricRawPunch::query()
                 ->where('device_sn', $deviceSn)
@@ -342,6 +354,7 @@ class AttendanceService
             BiometricRawPunch::query()->create([
                 'sync_log_id' => $syncLog->id,
                 'device_sn' => $deviceSn,
+                'external_punch_id' => $row['external_id'] ?? null,
                 'biometric_pin' => $pin,
                 'employee_id' => $employee?->id,
                 'punched_at_utc' => $punchedAtStr,
@@ -362,7 +375,8 @@ class AttendanceService
             }
         }
 
-        $daysProcessed = $this->processEmployeeDates(array_values($affectedEmployeeDates), $actor);
+        $recordSource = $source === 'biotime_agent' ? 'biometric' : 'csv_import';
+        $daysProcessed = $this->processEmployeeDates(array_values($affectedEmployeeDates), $actor, $recordSource);
 
         $syncLog->update([
             'completed_at' => now('UTC'),
@@ -395,7 +409,7 @@ class AttendanceService
     /**
      * @param  list<array{employee: Employee, date: string}>  $pairs
      */
-    private function processEmployeeDates(array $pairs, User $actor): int
+    private function processEmployeeDates(array $pairs, User $actor, string $recordSource = 'csv_import'): int
     {
         $processed = 0;
 
@@ -464,7 +478,7 @@ class AttendanceService
                     'early_departure_minutes' => $metrics['early_departure_minutes'],
                     'overtime_minutes' => $metrics['overtime_minutes'],
                     'status' => $metrics['status'],
-                    'source' => 'csv_import',
+                    'source' => $recordSource,
                     'recorded_by' => $actor->id,
                 ],
             );
@@ -484,5 +498,185 @@ class AttendanceService
         }
 
         return $checkOutUtc;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRelayStatus(): array
+    {
+        $state = $this->loadRelayState();
+        $lastHeartbeat = ! empty($state['last_heartbeat_at_utc'])
+            ? CarbonImmutable::parse($state['last_heartbeat_at_utc'], 'UTC')
+            : null;
+        $agentOnline = $lastHeartbeat !== null && $lastHeartbeat->greaterThanOrEqualTo(now('UTC')->subSeconds(120));
+
+        return [
+            'agent_online' => $agentOnline,
+            'agent_host' => $state['agent_host'] ?? null,
+            'last_heartbeat_at_utc' => $state['last_heartbeat_at_utc'] ?? null,
+            'last_sync_at_utc' => $state['last_sync_at_utc'] ?? null,
+            'default_since_date' => $state['default_since_date'] ?? '2026-12-01',
+            'sync_interval_seconds' => 600,
+            'pending_request' => $state['pending_request'] ?? null,
+            'last_sync_summary' => $state['last_sync_summary'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function requestManualSync(User $actor, ?string $sinceDate = null): array
+    {
+        $state = $this->loadRelayState();
+        $existingPending = $state['pending_request'] ?? null;
+
+        if (is_array($existingPending) && ($existingPending['status'] ?? null) === 'pending') {
+            return $this->getRelayStatus();
+        }
+
+        $requestPayload = [
+            'id' => (string) Str::uuid(),
+            'status' => 'pending',
+            'since_date' => $sinceDate ?: ($state['default_since_date'] ?? '2026-12-01'),
+            'is_full_backfill' => $sinceDate !== null,
+            'requested_at_utc' => now('UTC')->toIso8601String(),
+            'requested_by' => $actor->name ?? $actor->username,
+            'completed_at_utc' => null,
+            'summary' => null,
+        ];
+
+        $state['pending_request'] = $requestPayload;
+        $this->saveRelayState($state, $actor->id);
+
+        $this->auditLogger->record(
+            eventType: 'attendance.biotime_sync_requested',
+            newValues: $requestPayload,
+            actorUserId: $actor->id,
+        );
+
+        return $this->getRelayStatus();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function pollRelay(User $actor, ?string $agentHost = null, ?string $deviceSn = null): array
+    {
+        $state = $this->loadRelayState();
+        $state['last_heartbeat_at_utc'] = now('UTC')->toIso8601String();
+        if ($agentHost) {
+            $state['agent_host'] = trim($agentHost);
+        }
+
+        if ($deviceSn) {
+            $device = BiometricDevice::query()->firstOrCreate(
+                ['device_sn' => trim($deviceSn)],
+                ['device_name' => 'ZKTeco BioPro SA40', 'is_active' => true],
+            );
+            $device->forceFill(['last_heartbeat_at' => now('UTC')])->save();
+        }
+
+        $this->saveRelayState($state, $actor->id);
+
+        $pending = $state['pending_request'] ?? null;
+        $hasPending = is_array($pending) && ($pending['status'] ?? null) === 'pending';
+
+        $lastSyncAt = ! empty($state['last_sync_at_utc'])
+            ? CarbonImmutable::parse($state['last_sync_at_utc'], 'UTC')
+            : null;
+        $isInitial = $lastSyncAt === null;
+        $intervalElapsed = $lastSyncAt !== null && $lastSyncAt->lessThanOrEqualTo(now('UTC')->subSeconds(600));
+
+        $shouldSyncNow = $hasPending || $isInitial || $intervalElapsed;
+        $defaultSince = $state['default_since_date'] ?? '2026-12-01';
+
+        $sinceDate = $defaultSince;
+        $mode = 'incremental';
+        if ($hasPending && ! empty($pending['since_date']) && ! empty($pending['is_full_backfill'])) {
+            $sinceDate = $pending['since_date'];
+            $mode = 'backfill';
+        } elseif ($isInitial) {
+            $mode = 'initial';
+        }
+
+        return [
+            'should_sync_now' => $shouldSyncNow,
+            'mode' => $mode,
+            'sync_since_date' => $sinceDate,
+            'request_id' => $hasPending ? ($pending['id'] ?? null) : null,
+            'reason' => $hasPending ? 'manual_refresh' : ($isInitial ? 'initial_backfill' : ($intervalElapsed ? 'scheduled_interval' : 'idle')),
+            'server_time_utc' => now('UTC')->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $summary
+     * @return array<string, mixed>
+     */
+    public function completeRelaySync(User $actor, ?string $requestId, array $summary): array
+    {
+        $state = $this->loadRelayState();
+        $nowIso = now('UTC')->toIso8601String();
+        $state['last_sync_at_utc'] = $nowIso;
+        $state['last_sync_summary'] = $summary;
+
+        $pending = $state['pending_request'] ?? null;
+        if (is_array($pending) && ($pending['status'] ?? null) === 'pending') {
+            if ($requestId === null || ($pending['id'] ?? null) === $requestId) {
+                $pending['status'] = 'completed';
+                $pending['completed_at_utc'] = $nowIso;
+                $pending['summary'] = $summary;
+                $state['pending_request'] = $pending;
+            }
+        }
+
+        $this->saveRelayState($state, $actor->id);
+
+        $this->auditLogger->record(
+            eventType: 'attendance.biotime_sync_completed',
+            newValues: array_merge(['request_id' => $requestId], $summary),
+            actorUserId: $actor->id,
+        );
+
+        return $this->getRelayStatus();
+    }
+
+    public function issueRelayToken(User $actor): string
+    {
+        $actor->tokens()->where('name', 'biotime-dubai-relay')->delete();
+        $plainTextToken = $actor->createToken('biotime-dubai-relay', ['biotime:sync'])->plainTextToken;
+
+        $this->auditLogger->record(
+            eventType: 'attendance.biotime_relay_token_issued',
+            auditable: $actor,
+            actorUserId: $actor->id,
+        );
+
+        return $plainTextToken;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadRelayState(): array
+    {
+        $setting = SystemSetting::query()
+            ->where('group_key', 'biotime_relay')
+            ->where('setting_key', 'state')
+            ->first();
+
+        return is_array($setting?->value_json) ? $setting->value_json : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function saveRelayState(array $state, ?int $userId = null): void
+    {
+        SystemSetting::query()->updateOrCreate(
+            ['group_key' => 'biotime_relay', 'setting_key' => 'state'],
+            ['value_json' => $state, 'updated_by' => $userId],
+        );
     }
 }

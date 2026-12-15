@@ -191,6 +191,7 @@ class AttendanceController extends Controller
     {
         $validated = $request->validate([
             'punches' => ['required', 'array', 'min:1', 'max:1000'],
+            'punches.*.external_id' => ['nullable', 'string', 'max:100'],
             'punches.*.pin_or_code' => ['required', 'string', 'max:40'],
             'punches.*.punch_time_dubai' => ['required', 'date'],
             'punches.*.device_sn' => ['nullable', 'string', 'max:60'],
@@ -204,10 +205,83 @@ class AttendanceController extends Controller
 
     public function syncLogs(): JsonResponse
     {
+        $relay = $this->attendanceService->getRelayStatus();
+
         return response()->json([
-            'biotime_live_agent_status' => 'gated_pending_dubai_inspection',
+            'biotime_live_agent_status' => $relay['agent_online'] ? 'online' : 'offline',
+            'relay' => $relay,
             'devices' => BiometricDevice::query()->orderBy('device_sn')->get(),
             'logs' => BiometricSyncLog::query()->with('triggeredBy:id,username,name')->orderByDesc('id')->limit(30)->get(),
+        ]);
+    }
+
+    public function requestBioTimeSync(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'since_date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $relay = $this->attendanceService->requestManualSync(
+            $request->user(),
+            $validated['since_date'] ?? null,
+        );
+
+        return response()->json(['data' => $relay]);
+    }
+
+    public function pollBioTimeRelay(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'agent_host' => ['nullable', 'string', 'max:120'],
+            'device_sn' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $result = $this->attendanceService->pollRelay(
+            $request->user(),
+            $validated['agent_host'] ?? null,
+            $validated['device_sn'] ?? null,
+        );
+
+        return response()->json(['data' => $result]);
+    }
+
+    public function completeBioTimeRelay(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'request_id' => ['nullable', 'string', 'max:64'],
+            'received' => ['required', 'integer', 'min:0'],
+            'inserted' => ['required', 'integer', 'min:0'],
+            'duplicates' => ['required', 'integer', 'min:0'],
+            'days_processed' => ['required', 'integer', 'min:0'],
+            'unmapped_pins' => ['nullable', 'array'],
+            'unmapped_pins.*' => ['string', 'max:40'],
+        ]);
+
+        $relay = $this->attendanceService->completeRelaySync(
+            $request->user(),
+            $validated['request_id'] ?? null,
+            [
+                'received' => $validated['received'],
+                'inserted' => $validated['inserted'],
+                'duplicates' => $validated['duplicates'],
+                'days_processed' => $validated['days_processed'],
+                'unmapped_pins' => array_values($validated['unmapped_pins'] ?? []),
+            ],
+        );
+
+        return response()->json(['data' => $relay]);
+    }
+
+    public function issueBioTimeRelayToken(Request $request): JsonResponse
+    {
+        $token = $this->attendanceService->issueRelayToken($request->user());
+
+        return response()->json([
+            'data' => [
+                'token' => $token,
+                'token_name' => 'biotime-dubai-relay',
+                'default_since_date' => '2026-12-01',
+            ],
         ]);
     }
 

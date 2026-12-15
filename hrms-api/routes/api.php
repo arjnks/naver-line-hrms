@@ -105,7 +105,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/attendance/monthly-summary', [AttendanceController::class, 'monthlySummary'])->middleware('permission:attendance.view_all,attendance.view_team,attendance.view_own');
         Route::post('/attendance/import-punches-csv', [AttendanceController::class, 'importPunchesCsv'])->middleware('permission:attendance.manage');
         Route::post('/attendance/biotime-push', [AttendanceController::class, 'biotimePush'])->middleware('permission:attendance.manage');
-        Route::get('/attendance/sync-logs', [AttendanceController::class, 'syncLogs'])->middleware('permission:biotime.view');
+        Route::post('/attendance/biotime-sync-request', [AttendanceController::class, 'requestBioTimeSync'])->middleware('permission:attendance.manage');
+        Route::get('/attendance/biotime-relay/poll', [AttendanceController::class, 'pollBioTimeRelay'])->middleware('permission:attendance.manage');
+        Route::post('/attendance/biotime-relay/complete', [AttendanceController::class, 'completeBioTimeRelay'])->middleware('permission:attendance.manage');
+        Route::post('/attendance/biotime-relay/token', [AttendanceController::class, 'issueBioTimeRelayToken'])->middleware('permission:attendance.manage');
+        Route::get('/attendance/sync-logs', [AttendanceController::class, 'syncLogs'])->middleware('permission:biotime.view,attendance.manage');
 
         Route::get('/attendance/corrections', [AttendanceCorrectionController::class, 'index'])->middleware('permission:attendance.view_all,attendance.view_team,attendance.view_own');
         Route::post('/attendance/corrections', [AttendanceCorrectionController::class, 'store'])->middleware('permission:attendance.manage,attendance.view_team,attendance.view_own');

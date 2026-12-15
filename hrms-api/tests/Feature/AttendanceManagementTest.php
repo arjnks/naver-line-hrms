@@ -228,4 +228,86 @@ class AttendanceManagementTest extends TestCase
         $whseDaily = $this->getJson('/api/v1/attendance/daily')->assertOk();
         $this->assertCount(0, $whseDaily->json('data'));
     }
+
+    public function test_biotime_relay_poll_push_refresh_request_and_token_lifecycle(): void
+    {
+        $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
+        Sanctum::actingAs($hr);
+
+        // Issue relay token and verify sync-logs reflects offline before first heartbeat
+        $tokenRes = $this->postJson('/api/v1/attendance/biotime-relay/token')
+            ->assertOk()
+            ->assertJsonPath('data.default_since_date', '2026-12-01');
+        $this->assertNotEmpty($tokenRes->json('data.token'));
+
+        // Initial poll triggers initial backfill from 2026-12-01 and marks relay online
+        $poll = $this->getJson('/api/v1/attendance/biotime-relay/poll?agent_host=DXB-BIOTIME-PC&device_sn=JJA1235101746')
+            ->assertOk()
+            ->assertJsonPath('data.should_sync_now', true)
+            ->assertJsonPath('data.mode', 'initial')
+            ->assertJsonPath('data.sync_since_date', '2026-12-01');
+
+        $this->getJson('/api/v1/attendance/sync-logs')
+            ->assertOk()
+            ->assertJsonPath('biotime_live_agent_status', 'online')
+            ->assertJsonPath('relay.agent_host', 'DXB-BIOTIME-PC');
+
+        // Push punches (both Check In states as sent by BioPro SA40)
+        $push = $this->postJson('/api/v1/attendance/biotime-push', [
+            'punches' => [
+                [
+                    'external_id' => '501',
+                    'pin_or_code' => '1001',
+                    'punch_time_dubai' => '2026-12-10 08:55:00',
+                    'device_sn' => 'JJA1235101746',
+                    'punch_state' => 'check in',
+                ],
+                [
+                    'external_id' => '502',
+                    'pin_or_code' => '1001',
+                    'punch_time_dubai' => '2026-12-10 18:05:00',
+                    'device_sn' => 'JJA1235101746',
+                    'punch_state' => 'check in',
+                ],
+            ],
+        ])->assertCreated();
+
+        $this->assertSame(2, $push->json('data.sync_log.records_inserted'));
+        $daily = AttendanceDailyRecord::query()
+            ->where('employee_id', $this->opsEmp->id)
+            ->whereDate('attendance_date', '2026-12-10')
+            ->firstOrFail();
+        $this->assertSame('biometric', $daily->source);
+        $this->assertSame('501', BiometricRawPunch::query()->where('external_punch_id', '501')->value('external_punch_id'));
+
+        // Polling again right away says idle
+        $this->getJson('/api/v1/attendance/biotime-relay/poll')
+            ->assertOk()
+            ->assertJsonPath('data.should_sync_now', false)
+            ->assertJsonPath('data.reason', 'idle');
+
+        // HR clicks Refresh BioTime Now -> poll flips should_sync_now true with request_id
+        $reqRes = $this->postJson('/api/v1/attendance/biotime-sync-request')
+            ->assertOk()
+            ->assertJsonPath('data.pending_request.status', 'pending');
+        $requestId = $reqRes->json('data.pending_request.id');
+
+        $pollManual = $this->getJson('/api/v1/attendance/biotime-relay/poll')
+            ->assertOk()
+            ->assertJsonPath('data.should_sync_now', true)
+            ->assertJsonPath('data.reason', 'manual_refresh')
+            ->assertJsonPath('data.request_id', $requestId);
+
+        $this->assertSame($requestId, $pollManual->json('data.request_id'));
+
+        // Relay marks completion
+        $this->postJson('/api/v1/attendance/biotime-relay/complete', [
+            'request_id' => $requestId,
+            'received' => 2,
+            'inserted' => 0,
+            'duplicates' => 2,
+            'days_processed' => 0,
+            'unmapped_pins' => [],
+        ])->assertOk()->assertJsonPath('data.pending_request.status', 'completed');
+    }
 }

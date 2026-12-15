@@ -1,0 +1,13 @@
+{
+  "biotime_url": "http://127.0.0.1:8081",
+  "biotime_username": "PUT_DEDICATED_BIOTIME_USER_HERE",
+  "biotime_password": "PUT_BIOTIME_PASSWORD_HERE",
+  "hrms_api_url": "https://naver-line-hrms-api.onrender.com/api/v1",
+  "hrms_relay_token": "PASTE_TOKEN_FROM_HRMS_ATTENDANCE_TAB",
+  "device_sn": "JJA1235101746",
+  "sync_since_date": "2026-12-01",
+  "auto_sync_interval_seconds": 600,
+  "command_poll_interval_seconds": 30,
+  "office_hours_start": "07:00",
+  "office_hours_end": "22:00"
+}

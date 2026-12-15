@@ -26,3 +26,8 @@
 # OS & IDE files
 .DS_Store
 Thumbs.db
+
+# Dubai BioTime local relay credentials, state, and runtime logs
+/ops/biotime-relay/config.json
+/ops/biotime-relay/*.log
+/ops/biotime-relay/state.json

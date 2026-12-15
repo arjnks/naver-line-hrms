@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Check, Clock, FileSpreadsheet, Lock, Plus, Upload, X } from 'lucide-react';
-import { useState } from 'react';
+import { Calendar, Check, Clock, Copy, FileSpreadsheet, KeyRound, Lock, Plus, RefreshCw, Upload, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
 import type {
   AttendanceCorrectionItem,
   AttendanceDailyItem,
   AttendanceStatusItem,
+  BiometricDeviceItem,
   BiometricSyncLogItem,
+  BioTimeRelayStatus,
   DepartmentItem,
   EmployeeRecord,
   HolidayItem,
@@ -73,6 +75,9 @@ export function AttendancePage() {
   const [holidayName, setHolidayName] = useState('');
 
   const [punchCsvFile, setPunchCsvFile] = useState<File | null>(null);
+  const [relayToken, setRelayToken] = useState<string | null>(null);
+  const [copiedRelayToken, setCopiedRelayToken] = useState(false);
+  const trackedPendingIdRef = useRef<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -143,8 +148,66 @@ export function AttendancePage() {
   const syncLogsQuery = useQuery({
     queryKey: ['attendance-sync-logs'],
     queryFn: async () =>
-      (await api.get<{ biotime_live_agent_status: string; logs: BiometricSyncLogItem[] }>('/attendance/sync-logs')).data,
-    enabled: tab === 'policies' && canViewSync,
+      (
+        await api.get<{
+          biotime_live_agent_status: string;
+          relay: BioTimeRelayStatus;
+          devices: BiometricDeviceItem[];
+          logs: BiometricSyncLogItem[];
+        }>('/attendance/sync-logs')
+      ).data,
+    enabled: canViewSync || canManage,
+    refetchInterval: (query) => (query.state.data?.relay?.pending_request?.status === 'pending' ? 3000 : false),
+  });
+
+  useEffect(() => {
+    const req = syncLogsQuery.data?.relay?.pending_request;
+    if (!req) return;
+    if (req.status === 'pending') {
+      trackedPendingIdRef.current = req.id;
+    } else if (req.status === 'completed' && trackedPendingIdRef.current === req.id) {
+      trackedPendingIdRef.current = null;
+      void queryClient.invalidateQueries({ queryKey: ['attendance-daily'] });
+      void queryClient.invalidateQueries({ queryKey: ['attendance-summary'] });
+      const s = req.summary;
+      setActionMsg(
+        `BioTime sync completed: ${s?.inserted ?? 0} inserted, ${s?.duplicates ?? 0} duplicates, ${s?.days_processed ?? 0} attendance day(s) updated.${
+          s?.unmapped_pins?.length ? ` Unmapped BioTime PINs: ${s.unmapped_pins.join(', ')}` : ''
+        }`,
+      );
+    }
+  }, [syncLogsQuery.data?.relay?.pending_request, queryClient]);
+
+  const requestSyncMutation = useMutation({
+    mutationFn: async (sinceDate?: string) => {
+      return (
+        await api.post<{ data: BioTimeRelayStatus }>('/attendance/biotime-sync-request', sinceDate ? { since_date: sinceDate } : {})
+      ).data.data;
+    },
+    onSuccess: async (relay) => {
+      if (relay.pending_request?.id) {
+        trackedPendingIdRef.current = relay.pending_request.id;
+      }
+      await queryClient.invalidateQueries({ queryKey: ['attendance-sync-logs'] });
+      setErrorMsg(null);
+      setActionMsg(
+        relay.agent_online
+          ? 'BioTime refresh queued. Dubai office relay picks up requests within 30 seconds.'
+          : 'BioTime refresh queued, but the Dubai office relay agent appears offline. It will run automatically when the Dubai PC is online.',
+      );
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to queue BioTime refresh.')),
+  });
+
+  const issueRelayTokenMutation = useMutation({
+    mutationFn: async () => (await api.post<{ data: { token: string } }>('/attendance/biotime-relay/token')).data.data,
+    onSuccess: (res) => {
+      setRelayToken(res.token);
+      setCopiedRelayToken(false);
+      setErrorMsg(null);
+      setActionMsg('New BioTime relay token issued. Copy it into config.json on the Dubai PC.');
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to issue relay token.')),
   });
 
   const manualMutation = useMutation({
@@ -291,17 +354,37 @@ export function AttendancePage() {
           </p>
         </div>
         {canManage && (
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setShowManualModal(true);
-            }}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Record Attendance
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={
+                requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
+              }
+              onClick={() => requestSyncMutation.mutate(undefined)}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#0C1744] bg-white px-3.5 py-2 text-sm font-semibold text-[#0C1744] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+              title="Trigger BioTime 9.5 punch sync from Dubai office PC"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${
+                  requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
+                    ? 'animate-spin text-[#FF6800]'
+                    : ''
+                }`}
+              />
+              {syncLogsQuery.data?.relay?.pending_request?.status === 'pending' ? 'Syncing BioTime...' : 'Refresh BioTime'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setShowManualModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              Record Attendance
+            </button>
+          </div>
         )}
       </div>
 
@@ -543,10 +626,136 @@ export function AttendancePage() {
       {/* Policies, Shifts & BioTime Tab */}
       {tab === 'policies' && (
         <div className="space-y-6">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            <strong>ZKTeco BioTime 9.5 Live Sync Status:</strong> Gated pending Dubai IT technical inspection
-            (see <code className="font-mono">docs/05-biotime-discovery-checklist.md</code>). Use the CSV Punch
-            Fallback below to import exported BioTime punch logs safely without creating duplicates.
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-[#0C1744]">ZKTeco BioTime 9.5 Live Relay (Dubai Office)</h3>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      syncLogsQuery.data?.relay?.agent_online
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        syncLogsQuery.data?.relay?.agent_online ? 'bg-emerald-500' : 'bg-amber-500'
+                      }`}
+                    />
+                    {syncLogsQuery.data?.relay?.agent_online ? 'Dubai Agent Online' : 'Dubai Agent Offline'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Auto-syncs every 10 minutes during office hours (since {syncLogsQuery.data?.relay?.default_since_date ?? '2026-12-01'}) via outbound HTTPS from the Dubai PC without exposing BioTime publicly.
+                </p>
+              </div>
+              {canManage && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
+                    }
+                    onClick={() => requestSyncMutation.mutate(undefined)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1744] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#162766] disabled:opacity-60 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
+                          ? 'animate-spin'
+                          : ''
+                      }`}
+                    />
+                    Refresh Now
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
+                    }
+                    onClick={() => requestSyncMutation.mutate('2026-12-01')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0C1744] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                  >
+                    Resync Since 2026-12-01
+                  </button>
+                  <button
+                    type="button"
+                    disabled={issueRelayTokenMutation.isPending}
+                    onClick={() => issueRelayTokenMutation.mutate()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF6800] bg-white px-3 py-1.5 text-xs font-semibold text-[#FF6800] hover:bg-orange-50 disabled:opacity-60 cursor-pointer"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Generate Relay Token
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+                <div className="text-slate-500">Agent Host &amp; Last Heartbeat</div>
+                <div className="font-semibold text-[#0C1744] mt-0.5">
+                  {syncLogsQuery.data?.relay?.agent_host ?? 'Not connected yet'}
+                </div>
+                <div className="text-slate-500 mt-0.5 tabular-nums">
+                  {syncLogsQuery.data?.relay?.last_heartbeat_at_utc
+                    ? new Date(syncLogsQuery.data.relay.last_heartbeat_at_utc).toLocaleString()
+                    : 'Waiting for first poll'}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+                <div className="text-slate-500">Last Completed Sync</div>
+                <div className="font-semibold text-[#0C1744] mt-0.5 tabular-nums">
+                  {syncLogsQuery.data?.relay?.last_sync_at_utc
+                    ? new Date(syncLogsQuery.data.relay.last_sync_at_utc).toLocaleString()
+                    : 'Never synced'}
+                </div>
+                <div className="text-slate-500 mt-0.5 tabular-nums">
+                  {syncLogsQuery.data?.relay?.last_sync_summary
+                    ? `Inserted: ${syncLogsQuery.data.relay.last_sync_summary.inserted ?? 0} | Dupes: ${syncLogsQuery.data.relay.last_sync_summary.duplicates ?? 0}`
+                    : 'No summary yet'}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+                <div className="text-slate-500">Registered Devices</div>
+                {syncLogsQuery.data?.devices?.length ? (
+                  <div className="mt-0.5 space-y-0.5">
+                    {syncLogsQuery.data.devices.map((d) => (
+                      <div key={d.id} className="font-semibold text-[#0C1744] font-mono">
+                        {d.device_sn} <span className="font-sans font-normal text-slate-500">({d.device_name})</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="font-semibold text-slate-600 mt-0.5">Awaiting device push</div>
+                )}
+              </div>
+            </div>
+
+            {relayToken && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2">
+                <div className="font-bold text-emerald-900">
+                  Relay Token (shown once; paste into <code className="font-mono">ops/biotime-relay/config.json</code> on the Dubai PC):
+                </div>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-[11px] break-all text-slate-800">
+                    {relayToken}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(relayToken);
+                      setCopiedRelayToken(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded bg-emerald-700 px-2.5 py-1.5 font-semibold text-white cursor-pointer"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedRelayToken ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Shift Schedules */}

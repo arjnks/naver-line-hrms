@@ -357,6 +357,47 @@ export interface BiometricSyncLogItem {
   status: string;
 }
 
+export interface BioTimeRelayStatus {
+  agent_online: boolean;
+  agent_host: string | null;
+  last_heartbeat_at_utc: string | null;
+  last_sync_at_utc: string | null;
+  default_since_date: string;
+  sync_interval_seconds: number;
+  pending_request: {
+    id: string;
+    status: 'pending' | 'completed';
+    since_date: string;
+    is_full_backfill?: boolean;
+    requested_at_utc: string;
+    requested_by: string;
+    completed_at_utc: string | null;
+    summary: {
+      received?: number;
+      inserted?: number;
+      duplicates?: number;
+      days_processed?: number;
+      unmapped_pins?: string[];
+    } | null;
+  } | null;
+  last_sync_summary: {
+    received?: number;
+    inserted?: number;
+    duplicates?: number;
+    days_processed?: number;
+    unmapped_pins?: string[];
+  } | null;
+}
+
+export interface BiometricDeviceItem {
+  id: number;
+  device_sn: string;
+  device_name: string;
+  location: string | null;
+  last_heartbeat_at: string | null;
+  is_active: boolean;
+}
+
 export interface LeaveTypeItem {
   id: number;
   code: string;
