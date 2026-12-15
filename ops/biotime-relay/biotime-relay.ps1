@@ -18,7 +18,9 @@ function Write-RelayLog {
             Move-Item -Path $LogPath -Destination $ArchivePath -Force
         }
         $ts = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
-        Add-Content -Path $LogPath -Value "[$ts] [$Level] $Message" -Encoding UTF8
+        $line = "[$ts] [$Level] $Message"
+        Add-Content -Path $LogPath -Value $line -Encoding UTF8
+        if ($Once) { Write-Host $line }
     } catch {
         # Keep running if log rotation hits a brief lock
     }
@@ -190,7 +192,7 @@ function Invoke-SyncBatch {
     } | ConvertTo-Json -Depth 3 -Compress
 
     $completeUrl = "$($cfg.hrms_api_url.TrimEnd('/'))/attendance/biotime-relay/complete"
-    $null = Invoke-RestMethod -Uri $completeUrl -Method Post -Headers $hrmsHeaders -Body ([System.Text.Encoding]::UTF8.GetBytes($completePayload)) -TimeoutSec 30
+    $null = Invoke-RestMethod -Uri $completeUrl -Method Post -Headers $hrmsHeaders -Body ([System.Text.Encoding]::UTF8.GetBytes($completePayload)) -TimeoutSec 65
 
     Write-RelayLog "Sync finished: received=$totalReceived inserted=$totalInserted duplicates=$totalDuplicates days_processed=$totalDays unmapped=$($unmappedSet.Count)"
 }
@@ -206,7 +208,7 @@ $pollUrl = "$($cfg.hrms_api_url.TrimEnd('/'))/attendance/biotime-relay/poll?agen
 
 if ($Once) {
     Write-RelayLog "Running single on-demand sync (-Once)."
-    $pollRes = Invoke-RestMethod -Uri $pollUrl -Method Get -Headers $hrmsAuthHeaders -TimeoutSec 20
+    $pollRes = Invoke-RestMethod -Uri $pollUrl -Method Get -Headers $hrmsAuthHeaders -TimeoutSec 65
     $reqId = if ($pollRes.data.request_id) { [string]$pollRes.data.request_id } else { $null }
     $mode = if ($FullBackfill) { "backfill" } else { [string]$pollRes.data.mode }
     $sinceDate = if ($pollRes.data.sync_since_date) { [string]$pollRes.data.sync_since_date } else { [string]$cfg.sync_since_date }
@@ -223,7 +225,7 @@ while ($true) {
             continue
         }
 
-        $pollRes = Invoke-RestMethod -Uri $pollUrl -Method Get -Headers $hrmsAuthHeaders -TimeoutSec 20
+        $pollRes = Invoke-RestMethod -Uri $pollUrl -Method Get -Headers $hrmsAuthHeaders -TimeoutSec 65
         if ($pollRes.data -and $pollRes.data.should_sync_now) {
             Invoke-SyncBatch `
                 -SinceDate ([string]$pollRes.data.sync_since_date) `
