@@ -172,15 +172,17 @@ class EmployeeManagementTest extends TestCase
         $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
         Sanctum::actingAs($hr);
 
-        $goodCsv = "employee_code,full_name,department_code,designation_title,date_of_joining\n"
-            ."NL-501,Driver One,TRANS,Driver,2026-02-01\n"
-            ."NL-502,Driver Two,TRANS,Driver,2026-02-02\n";
+        $goodCsv = "employee_code,biometric_pin,full_name,department_code,designation_title,date_of_joining\n"
+            ."NL-501,5501,Driver One,TRANS,Driver,2026-02-01\n"
+            ."NL-502,5502,Forklift Two,WHSE,Warehouse Forklift Operator,2026-02-02\n";
 
         $this->post('/api/v1/employees/import-csv', [
             'file' => UploadedFile::fake()->createWithContent('employees.csv', $goodCsv),
         ], ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('data.imported_count', 2);
+
+        $this->assertDatabaseHas('employees', ['employee_code' => 'NL-502', 'biometric_pin' => '5502']);
 
         // Bad batch with 1 valid row and 1 invalid department should roll back completely
         $badCsv = "employee_code,full_name,department_code,designation_title,date_of_joining\n"

@@ -200,14 +200,21 @@ class EmployeeService
                         continue;
                     }
 
-                    $designationTitle = $assoc['designation_title'] ?? '';
+                    $designationTitle = trim($assoc['designation_title'] ?? '');
+                    if ($designationTitle === '') {
+                        $rowErrors[] = "Line {$line}: Missing designation_title.";
+                        continue;
+                    }
                     $designation = Designation::query()
                         ->where('department_id', $dept->id)
-                        ->where('title', $designationTitle)
+                        ->whereRaw('LOWER(title) = ?', [mb_strtolower($designationTitle)])
                         ->first();
                     if (! $designation) {
-                        $rowErrors[] = "Line {$line}: Designation '{$designationTitle}' not found in department '{$deptCode}'.";
-                        continue;
+                        $designation = Designation::query()->create([
+                            'department_id' => $dept->id,
+                            'title' => $designationTitle,
+                            'is_active' => true,
+                        ]);
                     }
 
                     $empCode = $assoc['employee_code'] ?? '';
@@ -216,9 +223,15 @@ class EmployeeService
                         continue;
                     }
 
+                    $bioPin = ($assoc['biometric_pin'] ?? '') !== '' ? trim($assoc['biometric_pin']) : null;
+                    if ($bioPin !== null && Employee::query()->where('biometric_pin', $bioPin)->exists()) {
+                        $rowErrors[] = "Line {$line}: Duplicate biometric_pin '{$bioPin}'.";
+                        continue;
+                    }
+
                     $emp = $this->create([
                         'employee_code' => $empCode,
-                        'biometric_pin' => ($assoc['biometric_pin'] ?? '') !== '' ? $assoc['biometric_pin'] : null,
+                        'biometric_pin' => $bioPin,
                         'full_name' => $assoc['full_name'],
                         'department_id' => $dept->id,
                         'designation_id' => $designation->id,
