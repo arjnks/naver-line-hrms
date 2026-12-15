@@ -309,5 +309,45 @@ class AttendanceManagementTest extends TestCase
             'days_processed' => 0,
             'unmapped_pins' => [],
         ])->assertOk()->assertJsonPath('data.pending_request.status', 'completed');
+
+        // Unmapped punches wait in biometric_raw_punches and auto-process when PIN is mapped on employee
+        $this->postJson('/api/v1/attendance/biotime-push', [
+            'punches' => [
+                [
+                    'external_id' => '601',
+                    'pin_or_code' => '9999',
+                    'punch_time_dubai' => '2026-12-11 08:50:00',
+                    'device_sn' => 'JJA1235101746',
+                    'punch_state' => 'check in',
+                ],
+                [
+                    'external_id' => '602',
+                    'pin_or_code' => '9999',
+                    'punch_time_dubai' => '2026-12-11 18:10:00',
+                    'device_sn' => 'JJA1235101746',
+                    'punch_state' => 'check in',
+                ],
+            ],
+        ])->assertCreated()->assertJsonPath('data.days_processed', 0);
+
+        $this->getJson('/api/v1/attendance/sync-logs')
+            ->assertOk()
+            ->assertJsonPath('unmapped_pins.0.biometric_pin', '9999')
+            ->assertJsonPath('unmapped_pins.0.punch_count', 2);
+
+        $this->patchJson("/api/v1/employees/{$this->whseEmp->id}", [
+            'biometric_pin' => '9999',
+        ])->assertOk();
+
+        $this->getJson('/api/v1/attendance/sync-logs')
+            ->assertOk()
+            ->assertJsonCount(0, 'unmapped_pins');
+
+        $reprocessedDaily = AttendanceDailyRecord::query()
+            ->where('employee_id', $this->whseEmp->id)
+            ->whereDate('attendance_date', '2026-12-11')
+            ->firstOrFail();
+        $this->assertSame('biometric', $reprocessedDaily->source);
+        $this->assertSame(560, $reprocessedDaily->worked_minutes);
     }
 }

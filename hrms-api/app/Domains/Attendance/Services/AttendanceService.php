@@ -377,6 +377,7 @@ class AttendanceService
 
         $recordSource = $source === 'biotime_agent' ? 'biometric' : 'csv_import';
         $daysProcessed = $this->processEmployeeDates(array_values($affectedEmployeeDates), $actor, $recordSource);
+        $daysProcessed += $this->reprocessUnmappedPunches($actor);
 
         $syncLog->update([
             'completed_at' => now('UTC'),
@@ -407,9 +408,70 @@ class AttendanceService
     }
 
     /**
+     * Re-evaluate stored raw punches marked `unmapped_employee` once HR maps employee BioTime PINs.
+     */
+    public function reprocessUnmappedPunches(?User $actor = null, ?Employee $onlyEmployee = null): int
+    {
+        $query = BiometricRawPunch::query()
+            ->where(function ($q) {
+                $q->where('processing_status', 'unmapped_employee')
+                    ->orWhereNull('employee_id');
+            });
+
+        if ($onlyEmployee) {
+            $codes = array_values(array_filter([$onlyEmployee->biometric_pin, $onlyEmployee->employee_code]));
+            if ($codes === []) {
+                return 0;
+            }
+            $query->whereIn('biometric_pin', $codes);
+        }
+
+        $unmappedPunches = $query->orderBy('punched_at_utc')->get();
+        if ($unmappedPunches->isEmpty()) {
+            return 0;
+        }
+
+        $employeeCache = [];
+        $affectedEmployeeDates = [];
+
+        foreach ($unmappedPunches as $punch) {
+            $pin = $punch->biometric_pin;
+            if (! array_key_exists($pin, $employeeCache)) {
+                $employeeCache[$pin] = $onlyEmployee ?? Employee::query()
+                    ->where('biometric_pin', $pin)
+                    ->orWhere('employee_code', $pin)
+                    ->first();
+            }
+
+            /** @var Employee|null $employee */
+            $employee = $employeeCache[$pin];
+            if (! $employee) {
+                continue;
+            }
+
+            $punch->update([
+                'employee_id' => $employee->id,
+                'processing_status' => 'pending',
+            ]);
+
+            $dubaiDate = DubaiTime::toDubai(CarbonImmutable::parse($punch->punched_at_utc, 'UTC'))->toDateString();
+            $affectedEmployeeDates[$employee->id.'|'.$dubaiDate] = [
+                'employee' => $employee,
+                'date' => $dubaiDate,
+            ];
+        }
+
+        if ($affectedEmployeeDates === []) {
+            return 0;
+        }
+
+        return $this->processEmployeeDates(array_values($affectedEmployeeDates), $actor, 'biometric');
+    }
+
+    /**
      * @param  list<array{employee: Employee, date: string}>  $pairs
      */
-    private function processEmployeeDates(array $pairs, User $actor, string $recordSource = 'csv_import'): int
+    private function processEmployeeDates(array $pairs, ?User $actor, string $recordSource = 'csv_import'): int
     {
         $processed = 0;
 
@@ -479,7 +541,7 @@ class AttendanceService
                     'overtime_minutes' => $metrics['overtime_minutes'],
                     'status' => $metrics['status'],
                     'source' => $recordSource,
-                    'recorded_by' => $actor->id,
+                    'recorded_by' => $actor?->id,
                 ],
             );
 

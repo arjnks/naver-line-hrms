@@ -5,6 +5,7 @@ namespace App\Domains\Attendance\Http\Controllers;
 use App\Domains\Attendance\Models\AttendanceDailyRecord;
 use App\Domains\Attendance\Models\AttendanceStatus;
 use App\Domains\Attendance\Models\BiometricDevice;
+use App\Domains\Attendance\Models\BiometricRawPunch;
 use App\Domains\Attendance\Models\BiometricSyncLog;
 use App\Domains\Attendance\Services\AttendanceService;
 use App\Domains\Organization\Models\Employee;
@@ -206,12 +207,34 @@ class AttendanceController extends Controller
     public function syncLogs(): JsonResponse
     {
         $relay = $this->attendanceService->getRelayStatus();
+        $unmappedPins = BiometricRawPunch::query()
+            ->where('processing_status', 'unmapped_employee')
+            ->selectRaw('biometric_pin, COUNT(*) as punch_count, MAX(punched_at_utc) as latest_punch_utc')
+            ->groupBy('biometric_pin')
+            ->orderBy('biometric_pin')
+            ->get();
 
         return response()->json([
             'biotime_live_agent_status' => $relay['agent_online'] ? 'online' : 'offline',
             'relay' => $relay,
             'devices' => BiometricDevice::query()->orderBy('device_sn')->get(),
+            'unmapped_pins' => $unmappedPins,
             'logs' => BiometricSyncLog::query()->with('triggeredBy:id,username,name')->orderByDesc('id')->limit(30)->get(),
+        ]);
+    }
+
+    public function reprocessUnmapped(Request $request): JsonResponse
+    {
+        $daysProcessed = $this->attendanceService->reprocessUnmappedPunches($request->user());
+
+        return response()->json([
+            'data' => [
+                'days_processed' => $daysProcessed,
+                'remaining_unmapped' => BiometricRawPunch::query()
+                    ->where('processing_status', 'unmapped_employee')
+                    ->distinct('biometric_pin')
+                    ->count('biometric_pin'),
+            ],
         ]);
     }
 
@@ -220,6 +243,8 @@ class AttendanceController extends Controller
         $validated = $request->validate([
             'since_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
+
+        $this->attendanceService->reprocessUnmappedPunches($request->user());
 
         $relay = $this->attendanceService->requestManualSync(
             $request->user(),

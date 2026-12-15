@@ -2,6 +2,7 @@
 
 namespace App\Domains\Employees\Services;
 
+use App\Domains\Attendance\Services\AttendanceService;
 use App\Domains\Audit\Services\AuditLogger;
 use App\Domains\Employees\Models\EmployeeEmploymentHistory;
 use App\Domains\Organization\Models\Department;
@@ -49,6 +50,8 @@ class EmployeeService
                 actorUserId: $actor?->id,
             );
 
+            app(AttendanceService::class)->reprocessUnmappedPunches($actor, $employee);
+
             return $employee->load(['department', 'designation', 'reportingManager']);
         });
     }
@@ -95,6 +98,10 @@ class EmployeeService
                     newValues: $dirty,
                     actorUserId: $actor?->id,
                 );
+            }
+
+            if (array_key_exists('biometric_pin', $dirty) || array_key_exists('employee_code', $dirty)) {
+                app(AttendanceService::class)->reprocessUnmappedPunches($actor, $employee);
             }
 
             return $employee->fresh(['department', 'designation', 'reportingManager']);

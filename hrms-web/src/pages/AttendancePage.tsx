@@ -153,6 +153,7 @@ export function AttendancePage() {
           biotime_live_agent_status: string;
           relay: BioTimeRelayStatus;
           devices: BiometricDeviceItem[];
+          unmapped_pins: Array<{ biometric_pin: string; punch_count: number; latest_punch_utc: string }>;
           logs: BiometricSyncLogItem[];
         }>('/attendance/sync-logs')
       ).data,
@@ -208,6 +209,22 @@ export function AttendancePage() {
       setActionMsg('New BioTime relay token issued. Copy it into config.json on the Dubai PC.');
     },
     onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to issue relay token.')),
+  });
+
+  const reprocessUnmappedMutation = useMutation({
+    mutationFn: async () =>
+      (await api.post<{ data: { days_processed: number; remaining_unmapped: number } }>('/attendance/reprocess-unmapped'))
+        .data.data,
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: ['attendance-sync-logs'] });
+      await queryClient.invalidateQueries({ queryKey: ['attendance-daily'] });
+      await queryClient.invalidateQueries({ queryKey: ['attendance-summary'] });
+      setErrorMsg(null);
+      setActionMsg(
+        `Processed ${res.days_processed} attendance day(s) from mapped BioTime PINs. Remaining unmapped PINs: ${res.remaining_unmapped}.`,
+      );
+    },
+    onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to reprocess unmapped punches.')),
   });
 
   const manualMutation = useMutation({
@@ -732,6 +749,39 @@ export function AttendancePage() {
                 )}
               </div>
             </div>
+
+            {syncLogsQuery.data?.unmapped_pins?.length ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold text-amber-900">
+                    {syncLogsQuery.data.unmapped_pins.length} BioTime PIN(s) waiting to be mapped to HRMS Employee profiles:
+                  </div>
+                  {canManage && (
+                    <button
+                      type="button"
+                      disabled={reprocessUnmappedMutation.isPending}
+                      onClick={() => reprocessUnmappedMutation.mutate()}
+                      className="rounded bg-amber-800 px-2.5 py-1 font-semibold text-white hover:bg-amber-900 disabled:opacity-50 cursor-pointer"
+                    >
+                      {reprocessUnmappedMutation.isPending ? 'Processing...' : 'Reprocess Mapped Punches'}
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {syncLogsQuery.data.unmapped_pins.map((item) => (
+                    <span
+                      key={item.biometric_pin}
+                      className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] text-amber-950"
+                    >
+                      PIN {item.biometric_pin} <span className="text-slate-500">({item.punch_count})</span>
+                    </span>
+                  ))}
+                </div>
+                <p className="text-amber-800">
+                  Open each employee profile in HRMS and save their numeric BioTime PIN (`emp_code`). Daily attendance fills in automatically once saved.
+                </p>
+              </div>
+            ) : null}
 
             {relayToken && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2">
