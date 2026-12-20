@@ -67,6 +67,15 @@ class AttendanceController extends Controller
             $query->where('status', $status);
         }
 
+        if ($search = $request->string('search')->trim()->value()) {
+            $needle = '%'.mb_strtolower($search).'%';
+            $query->whereHas('employee', function ($q) use ($needle) {
+                $q->whereRaw('LOWER(employee_code) LIKE ?', [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(biometric_pin, '')) LIKE ?", [$needle])
+                    ->orWhereRaw('LOWER(full_name) LIKE ?', [$needle]);
+            });
+        }
+
         $paginated = $query->paginate(min($request->integer('per_page', 20), 100));
         $paginated->getCollection()->transform(fn (AttendanceDailyRecord $r) => $this->formatRecord($r));
 

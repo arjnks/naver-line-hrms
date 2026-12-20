@@ -275,5 +275,26 @@ class EmployeeManagementTest extends TestCase
         $compId = $compRes->json('data.id');
         $this->deleteJson("/api/v1/salary-components/{$compId}")->assertOk();
         $this->assertDatabaseMissing('salary_components', ['id' => $compId]);
+
+        // BioTime PIN search & descriptive conflict error
+        $second = Employee::query()->create([
+            'employee_code' => 'NL-CASE-2',
+            'biometric_pin' => '7712',
+            'full_name' => 'Reshmi Existing',
+            'department_id' => $this->salesDept->id,
+            'designation_id' => $this->salesExec->id,
+            'date_of_joining' => '2026-01-01',
+        ]);
+
+        $this->getJson('/api/v1/employees?search=7712')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.employee_code', 'NL-CASE-2');
+
+        $this->patchJson("/api/v1/employees/{$emp->id}", [
+            'biometric_pin' => '7712',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['biometric_pin']);
+        $this->assertNotNull($second->id);
     }
 }

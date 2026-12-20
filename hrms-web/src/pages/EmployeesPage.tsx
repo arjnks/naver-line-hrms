@@ -220,7 +220,7 @@ export function EmployeesPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by Employee ID, name, phone, email..."
+            placeholder="Search by Employee ID, BioTime PIN, name, phone, email..."
             className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
           />
         </div>
@@ -283,7 +283,10 @@ export function EmployeesPage() {
                 {employeesQuery.data.data.map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0C1744] tabular-nums">
-                      {emp.employee_code}
+                      <div>{emp.employee_code}</div>
+                      {emp.biometric_pin && (
+                        <div className="text-[11px] font-normal text-slate-500">PIN: {emp.biometric_pin}</div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-slate-800">{emp.full_name}</div>

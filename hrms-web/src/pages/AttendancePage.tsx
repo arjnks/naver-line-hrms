@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Check, Clock, Copy, FileSpreadsheet, KeyRound, Lock, Plus, RefreshCw, Upload, X } from 'lucide-react';
+import { Calendar, Check, Clock, Copy, FileSpreadsheet, KeyRound, Lock, Plus, RefreshCw, Search, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
@@ -39,6 +39,7 @@ export function AttendancePage() {
   const [dateTo, setDateTo] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [departmentId, setDepartmentId] = useState('');
+  const [dailySearch, setDailySearch] = useState('');
   const [page, setPage] = useState(1);
 
   const now = new Date();
@@ -99,7 +100,7 @@ export function AttendancePage() {
   });
 
   const dailyQuery = useQuery({
-    queryKey: ['attendance-daily', dateFrom, dateTo, statusFilter, departmentId, page],
+    queryKey: ['attendance-daily', dateFrom, dateTo, statusFilter, departmentId, dailySearch, page],
     queryFn: async () =>
       (
         await api.get<PaginatedResponse<AttendanceDailyItem>>('/attendance/daily', {
@@ -108,6 +109,7 @@ export function AttendancePage() {
             date_to: dateTo || undefined,
             status: statusFilter || undefined,
             department_id: departmentId || undefined,
+            search: dailySearch.trim() || undefined,
             page,
           },
         })
@@ -445,7 +447,17 @@ export function AttendancePage() {
       {/* Daily Records Tab */}
       {tab === 'daily' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={dailySearch}
+                onChange={(e) => { setDailySearch(e.target.value); setPage(1); }}
+                placeholder="Search employee / PIN..."
+                className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+              />
+            </div>
             <input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">

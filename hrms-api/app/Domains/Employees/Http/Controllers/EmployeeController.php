@@ -47,6 +47,7 @@ class EmployeeController extends Controller
             $needle = '%'.mb_strtolower($search).'%';
             $query->where(function ($q) use ($needle) {
                 $q->whereRaw('LOWER(employee_code) LIKE ?', [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(biometric_pin, '')) LIKE ?", [$needle])
                     ->orWhereRaw('LOWER(full_name) LIKE ?', [$needle])
                     ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ?", [$needle])
                     ->orWhereRaw("LOWER(COALESCE(phone, '')) LIKE ?", [$needle]);
@@ -80,7 +81,7 @@ class EmployeeController extends Controller
     {
         $validated = $request->validate([
             'employee_code' => ['required', 'string', 'max:40', 'unique:employees,employee_code'],
-            'biometric_pin' => ['nullable', 'string', 'max:40', 'unique:employees,biometric_pin'],
+            'biometric_pin' => ['nullable', 'string', 'max:40', $this->uniqueBiometricPinRule()],
             'full_name' => ['required', 'string', 'max:150'],
             'department_id' => ['required', 'integer', 'exists:departments,id'],
             'designation_id' => ['required', 'integer', 'exists:designations,id'],
@@ -133,7 +134,7 @@ class EmployeeController extends Controller
     {
         $validated = $request->validate([
             'employee_code' => ['sometimes', 'string', 'max:40', Rule::unique('employees', 'employee_code')->ignore($employee->id)],
-            'biometric_pin' => ['nullable', 'string', 'max:40', Rule::unique('employees', 'biometric_pin')->ignore($employee->id)],
+            'biometric_pin' => ['nullable', 'string', 'max:40', $this->uniqueBiometricPinRule($employee->id)],
             'full_name' => ['sometimes', 'string', 'max:150'],
             'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
             'designation_id' => ['sometimes', 'integer', 'exists:designations,id'],
@@ -207,5 +208,24 @@ class EmployeeController extends Controller
         }
 
         return $user->hasPermission('employees.view_own') && $user->employee_id === $employee->id;
+    }
+
+    private function uniqueBiometricPinRule(?int $ignoreId = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($ignoreId): void {
+            $pin = trim((string) ($value ?? ''));
+            if ($pin === '') {
+                return;
+            }
+
+            $existing = Employee::query()
+                ->where('biometric_pin', $pin)
+                ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->first(['id', 'employee_code', 'full_name']);
+
+            if ($existing) {
+                $fail("BioTime PIN '{$pin}' is already assigned to {$existing->employee_code} ({$existing->full_name}).");
+            }
+        };
     }
 }

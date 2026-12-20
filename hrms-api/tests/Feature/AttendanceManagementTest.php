@@ -349,5 +349,11 @@ class AttendanceManagementTest extends TestCase
             ->firstOrFail();
         $this->assertSame('biometric', $reprocessedDaily->source);
         $this->assertSame(560, $reprocessedDaily->worked_minutes);
+
+        // Search filter on daily records matches employee name or BioTime PIN
+        $this->getJson('/api/v1/attendance/daily?search=9999')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.employee.id', $this->whseEmp->id);
     }
 }
