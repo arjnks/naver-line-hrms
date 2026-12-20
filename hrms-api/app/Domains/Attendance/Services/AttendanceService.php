@@ -408,6 +408,69 @@ class AttendanceService
     }
 
     /**
+     * Detach raw biometric punches assigned under a previous BioTime PIN and clean/recompute stale daily rows.
+     */
+    public function reconcilePinReassignment(Employee $employee, ?string $oldPin, ?User $actor = null): void
+    {
+        $oldPin = trim((string) ($oldPin ?? ''));
+        if ($oldPin === '' || $oldPin === (string) ($employee->biometric_pin ?? '') || $oldPin === $employee->employee_code) {
+            return;
+        }
+
+        $stalePunches = BiometricRawPunch::query()
+            ->where('employee_id', $employee->id)
+            ->where('biometric_pin', $oldPin)
+            ->get(['id', 'punched_at_utc']);
+
+        if ($stalePunches->isEmpty()) {
+            return;
+        }
+
+        $affectedDates = [];
+        foreach ($stalePunches as $punch) {
+            $affectedDates[DubaiTime::toDubai(CarbonImmutable::parse($punch->punched_at_utc, 'UTC'))->toDateString()] = true;
+        }
+
+        BiometricRawPunch::query()
+            ->where('employee_id', $employee->id)
+            ->where('biometric_pin', $oldPin)
+            ->update([
+                'employee_id' => null,
+                'processing_status' => 'unmapped_employee',
+            ]);
+
+        $recomputePairs = [];
+        foreach (array_keys($affectedDates) as $date) {
+            $daily = AttendanceDailyRecord::query()
+                ->where('employee_id', $employee->id)
+                ->whereDate('attendance_date', $date)
+                ->first();
+
+            if ($daily && $daily->is_locked) {
+                continue;
+            }
+
+            $startUtc = DubaiTime::toUtc($date.' 00:00:00')->format('Y-m-d H:i:s');
+            $endUtc = DubaiTime::toUtc($date.' 23:59:59')->format('Y-m-d H:i:s');
+
+            $hasRemaining = BiometricRawPunch::query()
+                ->where('employee_id', $employee->id)
+                ->whereBetween('punched_at_utc', [$startUtc, $endUtc])
+                ->exists();
+
+            if ($hasRemaining) {
+                $recomputePairs[] = ['employee' => $employee, 'date' => $date];
+            } elseif ($daily && in_array($daily->source, ['biometric', 'csv_import'], true)) {
+                $daily->delete();
+            }
+        }
+
+        if ($recomputePairs !== []) {
+            $this->processEmployeeDates($recomputePairs, $actor, 'biometric');
+        }
+    }
+
+    /**
      * Re-evaluate stored raw punches marked `unmapped_employee` once HR maps employee BioTime PINs.
      */
     public function reprocessUnmappedPunches(?User $actor = null, ?Employee $onlyEmployee = null): int

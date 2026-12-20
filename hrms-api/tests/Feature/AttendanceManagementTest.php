@@ -355,5 +355,27 @@ class AttendanceManagementTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.employee.id', $this->whseEmp->id);
+
+        // Changing a wrongly assigned PIN (e.g. 9999 -> 8888) releases old punches & cleans stale daily row
+        $this->patchJson("/api/v1/employees/{$this->whseEmp->id}", [
+            'biometric_pin' => '8888',
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('attendance_daily_records', [
+            'employee_id' => $this->whseEmp->id,
+            'attendance_date' => '2026-12-11',
+        ]);
+
+        // Assigning released PIN 9999 to another employee attaches those historical punches automatically
+        $this->patchJson("/api/v1/employees/{$this->opsEmp->id}", [
+            'biometric_pin' => '9999',
+        ])->assertOk();
+
+        $reassigned = AttendanceDailyRecord::query()
+            ->where('employee_id', $this->opsEmp->id)
+            ->whereDate('attendance_date', '2026-12-11')
+            ->firstOrFail();
+        $this->assertSame('biometric', $reassigned->source);
+        $this->assertSame(560, $reassigned->worked_minutes);
     }
 }

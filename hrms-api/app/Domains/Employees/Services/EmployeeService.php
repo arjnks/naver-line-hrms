@@ -100,6 +100,10 @@ class EmployeeService
                 );
             }
 
+            if (array_key_exists('biometric_pin', $dirty)) {
+                app(AttendanceService::class)->reconcilePinReassignment($employee, $oldValues['biometric_pin'] ?? null, $actor);
+            }
+
             if (array_key_exists('biometric_pin', $dirty) || array_key_exists('employee_code', $dirty)) {
                 app(AttendanceService::class)->reprocessUnmappedPunches($actor, $employee);
             }
