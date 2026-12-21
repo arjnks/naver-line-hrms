@@ -70,6 +70,15 @@ class EmployeeService
             $dirty = $employee->getDirty();
             $employee->save();
 
+            if (array_key_exists('date_of_joining', $dirty)) {
+                $oldDoj = substr((string) ($oldValues['date_of_joining'] ?? ''), 0, 10);
+                EmployeeEmploymentHistory::query()
+                    ->where('employee_id', $employee->id)
+                    ->where('change_type', 'hired')
+                    ->when($oldDoj !== '', fn ($q) => $q->whereDate('effective_from', $oldDoj))
+                    ->update(['effective_from' => $employee->date_of_joining]);
+            }
+
             $historyChanges = array_intersect(array_keys($dirty), $trackedFields);
             if ($historyChanges !== []) {
                 $changeDate = $effectiveFrom ?? DubaiTime::todayDate();

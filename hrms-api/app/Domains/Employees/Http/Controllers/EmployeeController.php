@@ -3,9 +3,11 @@
 namespace App\Domains\Employees\Http\Controllers;
 
 use App\Domains\Employees\Services\EmployeeService;
+use App\Domains\Identity\Models\Role;
 use App\Domains\Organization\Models\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -140,7 +142,7 @@ class EmployeeController extends Controller
             'designation_id' => ['sometimes', 'integer', 'exists:designations,id'],
             'reporting_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
             'employment_type' => ['sometimes', 'string', 'max:40'],
-            'date_of_joining' => ['sometimes', 'date'],
+            'date_of_joining' => ['sometimes', 'required', 'date'],
             'passport_number' => ['nullable', 'string', 'max:60'],
             'passport_expiry' => ['nullable', 'date'],
             'visa_type' => ['nullable', 'string', 'max:60'],
@@ -155,6 +157,21 @@ class EmployeeController extends Controller
             'effective_from' => ['nullable', 'date'],
             'change_notes' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if (array_key_exists('date_of_joining', $validated)) {
+            $incomingDoj = CarbonImmutable::parse((string) $validated['date_of_joining'])->toDateString();
+            $currentDoj = $employee->date_of_joining?->toDateString();
+            if ($incomingDoj !== $currentDoj) {
+                if (! $request->user()->isRole(Role::ADMIN)) {
+                    return response()->json([
+                        'message' => 'Only an Admin can edit an employee date of joining.',
+                    ], Response::HTTP_FORBIDDEN);
+                }
+                $validated['date_of_joining'] = $incomingDoj;
+            } else {
+                unset($validated['date_of_joining']);
+            }
+        }
 
         $effectiveFrom = $validated['effective_from'] ?? null;
         $notes = $validated['change_notes'] ?? null;

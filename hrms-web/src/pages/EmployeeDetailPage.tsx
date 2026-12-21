@@ -22,6 +22,7 @@ export function EmployeeDetailPage() {
   const { user, hasPermission } = useAuth();
   const queryClient = useQueryClient();
 
+  const isAdmin = user?.role?.name === 'admin';
   const canManageEmp = hasPermission('employees.manage');
   const canManageDocs = hasPermission('documents.manage');
   const canViewDocs = hasPermission('documents.view_all') || (hasPermission('documents.view_own') && user?.employee?.id === employeeId);
@@ -67,6 +68,7 @@ export function EmployeeDetailPage() {
     designation_id: '',
     reporting_manager_id: '',
     employment_type: 'permanent',
+    date_of_joining: '',
     biometric_pin: '',
     phone: '',
     email: '',
@@ -148,6 +150,7 @@ export function EmployeeDetailPage() {
         designation_id: Number(editForm.designation_id),
         reporting_manager_id: editForm.reporting_manager_id ? Number(editForm.reporting_manager_id) : null,
         employment_type: editForm.employment_type,
+        ...(isAdmin && editForm.date_of_joining ? { date_of_joining: editForm.date_of_joining } : {}),
         biometric_pin: editForm.biometric_pin || null,
         phone: editForm.phone || null,
         email: editForm.email || null,
@@ -388,6 +391,7 @@ export function EmployeeDetailPage() {
                   designation_id: String(emp.designation_id),
                   reporting_manager_id: emp.reporting_manager_id ? String(emp.reporting_manager_id) : '',
                   employment_type: emp.employment_type,
+                  date_of_joining: emp.date_of_joining?.slice(0, 10) ?? '',
                   biometric_pin: emp.biometric_pin ?? '',
                   phone: emp.phone ?? '',
                   email: emp.email ?? '',
@@ -997,6 +1001,17 @@ export function EmployeeDetailPage() {
                 <label className="block text-xs font-semibold text-slate-700">BioTime PIN</label>
                 <input value={editForm.biometric_pin} onChange={(e) => setEditForm((p) => ({ ...p, biometric_pin: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
+              {isAdmin && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">Date of Joining (Admin Only)</label>
+                  <input
+                    type="date"
+                    value={editForm.date_of_joining}
+                    onChange={(e) => setEditForm((p) => ({ ...p, date_of_joining: e.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Phone</label>
                 <input value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />

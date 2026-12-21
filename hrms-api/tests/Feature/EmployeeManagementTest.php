@@ -235,16 +235,17 @@ class EmployeeManagementTest extends TestCase
         $admin = User::factory()->withRole(Role::ADMIN)->create();
         $this->seed(\Database\Seeders\SalaryComponentSeeder::class);
 
-        $emp = Employee::query()->create([
+        Sanctum::actingAs($admin);
+
+        $empRes = $this->postJson('/api/v1/employees', [
             'employee_code' => 'NL-SRCH-1',
             'full_name' => 'Zayd Al Mansoori',
             'department_id' => $this->salesDept->id,
             'designation_id' => $this->salesExec->id,
             'date_of_joining' => '2026-01-01',
             'email' => 'contact@company.ae',
-        ]);
-
-        Sanctum::actingAs($admin);
+        ])->assertCreated();
+        $emp = Employee::query()->findOrFail($empRes->json('data.id'));
 
         // Lowercase query must match capitalized full_name regardless of email
         $this->getJson('/api/v1/employees?search=zayd')
@@ -296,5 +297,29 @@ class EmployeeManagementTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['biometric_pin']);
         $this->assertNotNull($second->id);
+
+        // Date of joining update is strictly restricted to Admin
+        $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
+        Sanctum::actingAs($hr);
+        $this->patchJson("/api/v1/employees/{$emp->id}", [
+            'date_of_joining' => '2024-05-15',
+        ])->assertForbidden();
+
+        // Non-admin can still update allowed fields even if unchanged date_of_joining is omitted
+        $this->patchJson("/api/v1/employees/{$emp->id}", [
+            'phone' => '0501234567',
+        ])->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/employees/{$emp->id}", [
+            'date_of_joining' => '2024-05-15',
+        ])->assertOk();
+
+        $this->assertSame('2024-05-15', $emp->fresh()->date_of_joining->toDateString());
+        $this->assertDatabaseHas('employee_employment_history', [
+            'employee_id' => $emp->id,
+            'change_type' => 'hired',
+            'effective_from' => '2024-05-15 00:00:00',
+        ]);
     }
 }
