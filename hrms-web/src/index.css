@@ -1,27 +1,88 @@
 @import "tailwindcss";
 
+/*
+ * Three-Layer Design Token Architecture for NAVER LINE HRMS
+ * Layer 1: Primitives (raw palette, typography, radii, elevation, motion)
+ * Layer 2: Semantics (role-based mappings verified for WCAG 2.2 AA contrast)
+ * Layer 3: Component tokens (buttons, inputs, cards, tables, modals, sidebar)
+ */
+
 @theme {
+  /* Layer 1: Brand & Neutral Primitives */
+  --color-navy-900: #0C1744;
+  --color-navy-800: #1E2547;
+  --color-navy-700: #2A3566;
+  --color-orange-500: #FF6800; /* Decorative accents, borders, focus rings only */
+  --color-orange-600: #E55D00;
+  --color-orange-700: #C2410C; /* WCAG AA 5.18:1 with white text */
+  --color-orange-800: #9A3412; /* Hover state on orange CTAs */
+  --color-orange-text: #B94800; /* WCAG AA 5.20:1 on white & 4.80:1 on #FFF4EC */
+  --color-orange-50: #FFF4EC;
+  --color-orange-100: #FFD8BF;
+  --color-gold-400: #FFBC0B;
+  --color-canvas-cool: #F4F6FA;
+
+  /* Layer 2: Semantic Tokens (kept synchronized with @theme utilities) */
   --color-brand-navy: #0C1744;
   --color-brand-navy-light: #1E2547;
   --color-brand-orange: #FF6800;
   --color-brand-orange-hover: #E55D00;
+  --color-brand-orange-text: #B94800;
+  --color-brand-orange-soft: #FFF4EC;
+  --color-brand-orange-border: #FFD8BF;
   --color-brand-gold: #FFBC0B;
   --color-brand-canvas: #F4F6FA;
+
+  --color-background: #F4F6FA;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1F5F9;
+  --color-surface-elevated: #FFFFFF;
+
+  --color-text-strong: #0F172A;
+  --color-text-primary: #0C1744;
+  --color-text-secondary: #475569; /* WCAG AAA 7.58:1 on white, 6.99:1 on canvas */
+  --color-text-muted: #475569;
+
+  --color-border-default: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+
+  --color-action-primary: #0C1744;
+  --color-action-primary-hover: #1E2547;
+  --color-action-brand: #C2410C;
+  --color-action-brand-hover: #9A3412;
+
   --color-status-success: #0F6B5B;
-  --color-status-warning: #B45309;
+  --color-status-success-bg: #ECFDF8;
+  --color-status-success-border: #B2E4D9;
+
+  --color-status-warning: #92400E;
+  --color-status-warning-bg: #FFFBEB;
+  --color-status-warning-border: #FDE68A;
+
   --color-status-danger: #B42318;
+  --color-status-danger-bg: #FEF3F2;
+  --color-status-danger-border: #FECDCA;
+
   --color-status-info: #1E3A8A;
+  --color-status-info-bg: #EFF6FF;
+  --color-status-info-border: #BFDBFE;
+
+  /* Layer 3: Geometry, Elevation & Motion */
+  --radius-control: 0.5rem; /* 8px for buttons, inputs, selects */
+  --radius-card: 0.75rem;   /* 12px for cards, tables, modals */
   --shadow-navy: 0 14px 32px -12px rgba(12, 23, 68, 0.22);
-  --shadow-orange: 0 10px 24px -10px rgba(255, 104, 0, 0.35);
+  --shadow-orange: 0 10px 24px -10px rgba(194, 65, 12, 0.32);
+  --shadow-modal: 0 24px 48px -16px rgba(12, 23, 68, 0.28);
+  --font-sans: 'Inter Variable', Inter, 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html,
   body {
     overflow-x: clip;
-    font-family: Inter, 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
-    background-color: #F4F6FA;
-    color: #0F172A;
+    font-family: var(--font-sans);
+    background-color: var(--color-background);
+    color: var(--color-text-strong);
   }
 
   button,
@@ -37,7 +98,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #FF6800;
+    outline: 2px solid var(--color-brand-orange);
     outline-offset: 2px;
   }
 
@@ -55,6 +116,10 @@
   img {
     background-color: transparent;
   }
+
+  dialog::backdrop {
+    background-color: rgba(12, 23, 68, 0.5);
+  }
 }
 
 .tabular-nums {
@@ -71,7 +136,7 @@
 
 /* Multi-stop cubic-eased gradient fades (eliminates hard linear cutoffs) */
 .bg-eased-brand {
-  background-color: #F4F6FA;
+  background-color: var(--color-background);
   background-image:
     radial-gradient(
       ellipse 80% 55% at 50% -10%,
@@ -92,11 +157,41 @@
 }
 
 .shadow-navy-tint {
-  box-shadow: 0 14px 32px -12px rgba(12, 23, 68, 0.2);
+  box-shadow: var(--shadow-navy);
 }
 
 .shadow-orange-tint {
-  box-shadow: 0 10px 24px -10px rgba(255, 104, 0, 0.34);
+  box-shadow: var(--shadow-orange);
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-enter {
+  animation: modalEnter 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.toast-enter {
+  animation: toastEnter 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

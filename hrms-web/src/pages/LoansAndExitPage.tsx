@@ -166,7 +166,7 @@ export function LoansAndExitPage() {
           <p className="text-sm text-slate-500">Monthly instalment payroll deductions, asset clearance, and configurable EOS settlements.</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setShowLoanModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
+          <button type="button" onClick={() => setShowLoanModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
             <Plus className="h-3.5 w-3.5" /> Request Loan / Advance
           </button>
           <button type="button" onClick={() => setShowResignModal(true)} className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0C1744] cursor-pointer">
@@ -189,10 +189,10 @@ export function LoansAndExitPage() {
       )}
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
-        <button type="button" onClick={() => setTab('loans')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'loans' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Loans &amp; Advances</button>
-        <button type="button" onClick={() => setTab('exits')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'exits' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Resignations &amp; Final Settlement</button>
+        <button type="button" onClick={() => setTab('loans')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'loans' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Loans &amp; Advances</button>
+        <button type="button" onClick={() => setTab('exits')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'exits' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Resignations &amp; Final Settlement</button>
         {(canVerifyExit || canApproveExit) && (
-          <button type="button" onClick={() => setTab('eos_policies')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'eos_policies' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>EOS Policies</button>
+          <button type="button" onClick={() => setTab('eos_policies')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'eos_policies' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>EOS Policies</button>
         )}
       </div>
 
@@ -201,7 +201,7 @@ export function LoansAndExitPage() {
           {!loansQuery.data?.data.length ? (
             <div className="p-10 text-center text-sm text-slate-500">No loan or advance requests found.</div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee &amp; Type</th>
@@ -234,13 +234,13 @@ export function LoansAndExitPage() {
                         <button type="button" onClick={() => loanTransitionMutation.mutate({ id: l.id, action: 'approve' })} className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">Approve</button>
                       )}
                       {canProcessLoan && l.status === 'approved' && (
-                        <button type="button" onClick={() => loanTransitionMutation.mutate({ id: l.id, action: 'disburse' })} className="rounded bg-[#FF6800] px-2.5 py-1 text-xs font-semibold text-white">Disburse &amp; Schedule</button>
+                        <button type="button" onClick={() => loanTransitionMutation.mutate({ id: l.id, action: 'disburse' })} className="rounded bg-[#C2410C] px-2.5 py-1 text-xs font-semibold text-white">Disburse &amp; Schedule</button>
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       )}
@@ -267,7 +267,7 @@ export function LoansAndExitPage() {
                       </button>
                     )}
                     {canPrepExit && (!r.final_settlement || r.final_settlement.status === 'draft') && (
-                      <button type="button" onClick={() => setPrepTargetId(r.id)} className="rounded bg-[#FF6800] px-3 py-1.5 text-xs font-semibold text-white">
+                      <button type="button" onClick={() => setPrepTargetId(r.id)} className="rounded bg-[#C2410C] px-3 py-1.5 text-xs font-semibold text-white">
                         {r.final_settlement ? 'Recalculate Settlement' : 'Prepare Settlement'}
                       </button>
                     )}
@@ -344,7 +344,7 @@ export function LoansAndExitPage() {
       )}
 
       {scheduleLoan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-xs">
             <div className="flex justify-between items-center">
               <h3 className="text-base font-bold text-[#0C1744]">Repayment Schedule - Loan #{scheduleLoan.id}</h3>
@@ -363,7 +363,7 @@ export function LoansAndExitPage() {
       )}
 
       {assetTargetId !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Add Company Asset Clearance</h3>
             <input value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="Asset Name (e.g. Company Laptop / Vehicle Key)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
@@ -383,7 +383,7 @@ export function LoansAndExitPage() {
       )}
 
       {prepTargetId !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Prepare Final Settlement (AED)</h3>
             <select value={eosPolicyId} onChange={(e) => setEosPolicyId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -392,25 +392,25 @@ export function LoansAndExitPage() {
             </select>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-slate-600">Pending Salary</label>
-                <input type="number" min="0" value={pendingSalary} onChange={(e) => setPendingSalary(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="loansandexitpage-field-1" className="text-xs text-slate-600">Pending Salary</label>
+                <input id="loansandexitpage-field-1" type="number" min="0" value={pendingSalary} onChange={(e) => setPendingSalary(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="text-xs text-slate-600">Unpaid Salary</label>
-                <input type="number" min="0" value={unpaidSalary} onChange={(e) => setUnpaidSalary(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="loansandexitpage-field-2" className="text-xs text-slate-600">Unpaid Salary</label>
+                <input id="loansandexitpage-field-2" type="number" min="0" value={unpaidSalary} onChange={(e) => setUnpaidSalary(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-slate-600">Leave Encash Basis</label>
-                <select value={leaveBasis} onChange={(e) => setLeaveBasis(e.target.value as 'basic_salary' | 'gross_salary')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="loansandexitpage-field-3" className="text-xs text-slate-600">Leave Encash Basis</label>
+                <select id="loansandexitpage-field-3" value={leaveBasis} onChange={(e) => setLeaveBasis(e.target.value as 'basic_salary' | 'gross_salary')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="basic_salary">Basic Salary</option>
                   <option value="gross_salary">Gross Salary</option>
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-600">Other Adjustments (+/-)</label>
-                <input type="number" value={otherAdj} onChange={(e) => setOtherAdj(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="loansandexitpage-field-4" className="text-xs text-slate-600">Other Adjustments (+/-)</label>
+                <input id="loansandexitpage-field-4" type="number" value={otherAdj} onChange={(e) => setOtherAdj(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -429,7 +429,7 @@ export function LoansAndExitPage() {
                     },
                   })
                 }
-                className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white"
+                className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white"
               >
                 Calculate Settlement
               </button>
@@ -439,7 +439,7 @@ export function LoansAndExitPage() {
       )}
 
       {showLoanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Request Loan / Salary Advance</h3>
             <select value={reqType} onChange={(e) => setReqType(e.target.value as 'loan' | 'salary_advance')} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -453,19 +453,19 @@ export function LoansAndExitPage() {
             <textarea value={reqReason} onChange={(e) => setReqReason(e.target.value)} rows={2} placeholder="Reason..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowLoanModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!reqAmount || reqReason.length < 3} onClick={() => requestLoanMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
+              <button type="button" disabled={!reqAmount || reqReason.length < 3} onClick={() => requestLoanMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
             </div>
           </div>
         </div>
       )}
 
       {showResignModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Submit Resignation</h3>
             <div>
-              <label className="block text-xs font-semibold text-slate-600">Proposed Last Working Day</label>
-              <input type="date" value={lwd} onChange={(e) => setLwd(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="loansandexitpage-field-5" className="block text-xs font-semibold text-slate-600">Proposed Last Working Day</label>
+              <input id="loansandexitpage-field-5" type="date" value={lwd} onChange={(e) => setLwd(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <textarea value={resignReason} onChange={(e) => setResignReason(e.target.value)} rows={2} placeholder="Reason..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">

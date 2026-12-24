@@ -193,7 +193,7 @@ export function UsersPage() {
               reset();
               setShowCreate(true);
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Add User / Employee Login
@@ -204,7 +204,7 @@ export function UsersPage() {
       {actionError && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 flex items-center justify-between">
           <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-rose-500 hover:text-rose-700">
+          <button type="button" onClick={() => setActionError(null)} className="text-rose-700 hover:text-rose-700">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -213,7 +213,7 @@ export function UsersPage() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
           <input
             type="text"
             value={search}
@@ -279,7 +279,7 @@ export function UsersPage() {
                           {u.employee.employee_code} - {u.employee.full_name}
                         </span>
                       ) : (
-                        <span className="text-slate-400">System / Unlinked</span>
+                        <span className="text-slate-600">System / Unlinked</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -388,20 +388,20 @@ export function UsersPage() {
 
       {/* Create User Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-[#0C1744]">Create User / Employee Login</h3>
-              <button type="button" onClick={() => setShowCreate(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setShowCreate(false)} className="text-slate-600 hover:text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleSubmit((v) => createMutation.mutate(v))} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="userspage-field-1" className="block text-xs font-semibold text-slate-700">
                   Link to Employee Profile (Optional)
                 </label>
-                <select
+                <select id="userspage-field-1"
                   {...register('employee_id')}
                   onChange={(e) => handleEmployeeSelect(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -418,8 +418,8 @@ export function UsersPage() {
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Username *</label>
-                <input
+                <label htmlFor="userspage-field-2" className="block text-xs font-semibold text-slate-700">Username *</label>
+                <input id="userspage-field-2"
                   {...register('username')}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   placeholder="e.g. nl-0101 or ali.customs"
@@ -427,18 +427,18 @@ export function UsersPage() {
                 {errors.username && <p className="mt-1 text-xs text-rose-600">{errors.username.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input {...register('name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <label htmlFor="userspage-field-3" className="block text-xs font-semibold text-slate-700">Full Name *</label>
+                <input id="userspage-field-3" {...register('name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                 {errors.name && <p className="mt-1 text-xs text-rose-600">{errors.name.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Email *</label>
-                <input type="email" {...register('email')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <label htmlFor="userspage-field-4" className="block text-xs font-semibold text-slate-700">Email *</label>
+                <input id="userspage-field-4" type="email" {...register('email')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                 {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Role *</label>
-                <select {...register('role_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <label htmlFor="userspage-field-5" className="block text-xs font-semibold text-slate-700">Role *</label>
+                <select id="userspage-field-5" {...register('role_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                   <option value="">Select role...</option>
                   {rolesQuery.data?.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -456,7 +456,7 @@ export function UsersPage() {
                     type="button"
                     onClick={() => setShowCreatePwd((v) => !v)}
                     aria-label={showCreatePwd ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-700 cursor-pointer"
                   >
                     {showCreatePwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -478,7 +478,7 @@ export function UsersPage() {
 
       {/* Link Employee Modal */}
       {linkTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-3">
             <h3 className="text-base font-bold text-[#0C1744]">Link Employee: {linkTarget.username}</h3>
             <select
@@ -512,9 +512,9 @@ export function UsersPage() {
 
       {/* Confirm Deactivate/Activate Dialog */}
       {confirmToggleUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-            <div className="flex items-center gap-3 text-amber-600 mb-3">
+            <div className="flex items-center gap-3 text-amber-800 mb-3">
               <ShieldAlert className="h-5 w-5" />
               <h3 className="text-base font-bold text-[#0C1744]">
                 Confirm {confirmToggleUser.is_active ? 'Deactivation' : 'Activation'}
@@ -539,7 +539,7 @@ export function UsersPage() {
 
       {/* Reset Password Dialog */}
       {resetTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-[#0C1744]">Reset Password: {resetTarget.username}</h3>
             <p className="mt-1 text-xs text-slate-500">Min 8 characters with uppercase, lowercase, and a number.</p>
@@ -555,7 +555,7 @@ export function UsersPage() {
                 type="button"
                 onClick={() => setShowResetPwd((v) => !v)}
                 aria-label={showResetPwd ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-700 cursor-pointer"
               >
                 {showResetPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -575,7 +575,7 @@ export function UsersPage() {
                 type="button"
                 disabled={resetPwdMutation.isPending || newPassword.length < 8}
                 onClick={() => resetPwdMutation.mutate()}
-                className="rounded-lg bg-[#FF6800] px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[#C2410C] px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
                 Reset Password
               </button>

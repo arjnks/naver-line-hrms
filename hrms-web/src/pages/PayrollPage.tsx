@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { Archive, Calculator, Check, CheckCircle2, Download, Eye, FileDown, Lock, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '../components/ui';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
 import type {
@@ -68,6 +69,7 @@ export function PayrollPage() {
   const [polProrate, setPolProrate] = useState(true);
 
   const [inspectRecord, setInspectRecord] = useState<{ record: PayrollRecordItem; periodLabel: string } | null>(null);
+  const [confirmDeleteRunId, setConfirmDeleteRunId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -404,7 +406,7 @@ export function PayrollPage() {
           <button
             type="button"
             onClick={() => setShowCreateRun(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
           >
             <Plus className="h-4 w-4" /> New Payroll Run
           </button>
@@ -427,20 +429,20 @@ export function PayrollPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200">
         {canViewSummary && (
           <>
-            <button type="button" onClick={() => setTab('runs')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'runs' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Payroll Runs</button>
-            <button type="button" onClick={() => setTab('overtime')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'overtime' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Overtime</button>
-            <button type="button" onClick={() => setTab('bonuses')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'bonuses' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Bonuses</button>
-            <button type="button" onClick={() => setTab('adjustments')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'adjustments' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Adjustments</button>
-            <button type="button" onClick={() => setTab('policies')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'policies' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Policies</button>
+            <button type="button" onClick={() => setTab('runs')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'runs' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Payroll Runs</button>
+            <button type="button" onClick={() => setTab('overtime')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'overtime' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Overtime</button>
+            <button type="button" onClick={() => setTab('bonuses')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'bonuses' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Bonuses</button>
+            <button type="button" onClick={() => setTab('adjustments')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'adjustments' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Adjustments</button>
+            <button type="button" onClick={() => setTab('policies')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'policies' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Policies</button>
           </>
         )}
-        <button type="button" onClick={() => setTab('my_payslips')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'my_payslips' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>My Payslips</button>
+        <button type="button" onClick={() => setTab('my_payslips')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'my_payslips' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>My Payslips</button>
       </div>
 
       {tab === 'runs' && canViewSummary && (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Period</th>
@@ -473,11 +475,7 @@ export function PayrollPage() {
                       {canPrepare && r.status === 'draft' && (
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(`Delete draft payroll run #${r.id}?`)) {
-                              deleteRunMutation.mutate(r.id);
-                            }
-                          }}
+                          onClick={() => setConfirmDeleteRunId(r.id)}
                           className="inline-flex items-center gap-1 rounded border border-rose-300 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" /> Delete
@@ -495,7 +493,7 @@ export function PayrollPage() {
                         </>
                       )}
                       {canPrepare && r.status === 'approved' && (
-                        <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'finalize' })} className="rounded bg-[#FF6800] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer">Finalize &amp; Lock</button>
+                        <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'finalize' })} className="rounded bg-[#C2410C] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer">Finalize &amp; Lock</button>
                       )}
                       {canBankExport && (r.status === 'approved' || r.status === 'finalized') && (
                         <button type="button" onClick={() => void downloadBlob(`/payroll/runs/${r.id}/bank-transfer-export`, `bank-transfer-${r.period_year}-${r.period_month}.csv`)} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium cursor-pointer">
@@ -506,7 +504,7 @@ export function PayrollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
 
           {runDetailQuery.data && (
@@ -565,7 +563,7 @@ export function PayrollPage() {
                           >
                             <Eye className="h-3.5 w-3.5" /> Breakdown
                           </button>
-                          <button type="button" onClick={() => void downloadBlob(`/payroll/records/${rec.id}/payslip`, `payslip-${rec.employee_code_snap}.pdf`)} className="inline-flex items-center gap-1 text-[#FF6800] font-semibold hover:underline cursor-pointer">
+                          <button type="button" onClick={() => void downloadBlob(`/payroll/records/${rec.id}/payslip`, `payslip-${rec.employee_code_snap}.pdf`)} className="inline-flex items-center gap-1 text-[#B94800] font-semibold hover:underline cursor-pointer">
                             <Download className="h-3.5 w-3.5" /> PDF
                           </button>
                         </td>
@@ -602,7 +600,7 @@ export function PayrollPage() {
                     type="button"
                     disabled={syncAttendanceOtMutation.isPending}
                     onClick={() => syncAttendanceOtMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#FF6800] px-3 py-1.5 font-semibold text-white hover:bg-[#E55D00] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded bg-[#C2410C] px-3 py-1.5 font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Sync from Attendance
                   </button>
@@ -632,7 +630,7 @@ export function PayrollPage() {
             </div>
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto"><table className="w-full text-left text-xs">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
@@ -662,7 +660,7 @@ export function PayrollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </div>
       )}
@@ -681,7 +679,7 @@ export function PayrollPage() {
             </div>
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto"><table className="w-full text-left text-xs">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
@@ -712,7 +710,7 @@ export function PayrollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </div>
       )}
@@ -738,7 +736,7 @@ export function PayrollPage() {
             </div>
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto"><table className="w-full text-left text-xs">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
@@ -778,7 +776,7 @@ export function PayrollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </div>
       )}
@@ -788,45 +786,45 @@ export function PayrollPage() {
           {canPrepare && (
             <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">Policy Name</label>
-                <input value={polName} onChange={(e) => setPolName(e.target.value)} placeholder="e.g. UAE Standard 30-Day" className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
+                <label htmlFor="payrollpage-field-1" className="block font-semibold text-slate-700 mb-1">Policy Name</label>
+                <input id="payrollpage-field-1" value={polName} onChange={(e) => setPolName(e.target.value)} placeholder="e.g. UAE Standard 30-Day" className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Daily Rate Basis</label>
-                <select value={polDailyBasis} onChange={(e) => setPolDailyBasis(e.target.value as 'calendar_days' | 'fixed_days')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
+                <label htmlFor="payrollpage-field-2" className="block font-semibold text-slate-700 mb-1">Daily Rate Basis</label>
+                <select id="payrollpage-field-2" value={polDailyBasis} onChange={(e) => setPolDailyBasis(e.target.value as 'calendar_days' | 'fixed_days')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
                   <option value="fixed_days">Fixed Days Divisor</option>
                   <option value="calendar_days">Calendar Days in Month</option>
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Fixed Divisor (Days)</label>
-                <input type="number" min="1" max="31" value={polDivisor} onChange={(e) => setPolDivisor(e.target.value)} disabled={polDailyBasis === 'calendar_days'} className="w-full rounded border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100" />
+                <label htmlFor="payrollpage-field-3" className="block font-semibold text-slate-700 mb-1">Fixed Divisor (Days)</label>
+                <input id="payrollpage-field-3" type="number" min="1" max="31" value={polDivisor} onChange={(e) => setPolDivisor(e.target.value)} disabled={polDailyBasis === 'calendar_days'} className="w-full rounded border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100" />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Overtime Calculation Base</label>
-                <select value={polOtBase} onChange={(e) => setPolOtBase(e.target.value as 'basic_salary' | 'gross_salary')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
+                <label htmlFor="payrollpage-field-4" className="block font-semibold text-slate-700 mb-1">Overtime Calculation Base</label>
+                <select id="payrollpage-field-4" value={polOtBase} onChange={(e) => setPolOtBase(e.target.value as 'basic_salary' | 'gross_salary')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
                   <option value="basic_salary">Basic Salary</option>
                   <option value="gross_salary">Gross Salary</option>
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">OT Monthly Hours</label>
-                <input type="number" min="1" max="400" value={polOtHours} onChange={(e) => setPolOtHours(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
+                <label htmlFor="payrollpage-field-5" className="block font-semibold text-slate-700 mb-1">OT Monthly Hours</label>
+                <input id="payrollpage-field-5" type="number" min="1" max="400" value={polOtHours} onChange={(e) => setPolOtHours(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">OT Rate Multiplier</label>
-                <input type="number" min="1" max="5" step="0.05" value={polOtMult} onChange={(e) => setPolOtMult(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
+                <label htmlFor="payrollpage-field-6" className="block font-semibold text-slate-700 mb-1">OT Rate Multiplier</label>
+                <input id="payrollpage-field-6" type="number" min="1" max="5" step="0.05" value={polOtMult} onChange={(e) => setPolOtMult(e.target.value)} className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Unpaid Leave Deduction</label>
-                <select value={polUnpaidBasis} onChange={(e) => setPolUnpaidBasis(e.target.value as 'gross_daily' | 'basic_daily')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
+                <label htmlFor="payrollpage-field-7" className="block font-semibold text-slate-700 mb-1">Unpaid Leave Deduction</label>
+                <select id="payrollpage-field-7" value={polUnpaidBasis} onChange={(e) => setPolUnpaidBasis(e.target.value as 'gross_daily' | 'basic_daily')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
                   <option value="gross_daily">Gross Daily Rate</option>
                   <option value="basic_daily">Basic Daily Rate</option>
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Absence Deduction</label>
-                <select value={polAbsentBasis} onChange={(e) => setPolAbsentBasis(e.target.value as 'gross_daily' | 'basic_daily' | 'none')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
+                <label htmlFor="payrollpage-field-8" className="block font-semibold text-slate-700 mb-1">Absence Deduction</label>
+                <select id="payrollpage-field-8" value={polAbsentBasis} onChange={(e) => setPolAbsentBasis(e.target.value as 'gross_daily' | 'basic_daily' | 'none')} className="w-full rounded border border-slate-300 bg-white px-2.5 py-2">
                   <option value="none">None</option>
                   <option value="gross_daily">Gross Daily Rate</option>
                   <option value="basic_daily">Basic Daily Rate</option>
@@ -867,7 +865,7 @@ export function PayrollPage() {
                 : 'No approved or finalized payslips exist for your employee profile yet. Ensure your Salary Structure is assigned and a payroll run covering your joining date has been calculated and approved or finalized.'}
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Period</th>
@@ -902,13 +900,13 @@ export function PayrollPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       )}
 
       {showCreateRun && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Create Payroll Run</h3>
             <select value={runType} onChange={(e) => setRunType(e.target.value as 'regular' | 'adjustment')} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -923,17 +921,17 @@ export function PayrollPage() {
             )}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Year</label>
-                <input type="number" value={year} onChange={(e) => handleYearChange(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="payrollpage-field-9" className="block text-xs font-semibold text-slate-700 mb-1">Year</label>
+                <input id="payrollpage-field-9" type="number" value={year} onChange={(e) => handleYearChange(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Month (1-12)</label>
-                <input type="number" min="1" max="12" value={month} onChange={(e) => handleMonthChange(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="payrollpage-field-10" className="block text-xs font-semibold text-slate-700 mb-1">Month (1-12)</label>
+                <input id="payrollpage-field-10" type="number" min="1" max="12" value={month} onChange={(e) => handleMonthChange(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Payroll Cutoff Date</label>
-              <input type="date" value={cutoffDate} onChange={(e) => setCutoffDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="payrollpage-field-11" className="block text-xs font-semibold text-slate-700 mb-1">Payroll Cutoff Date</label>
+              <input id="payrollpage-field-11" type="date" value={cutoffDate} onChange={(e) => setCutoffDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <select value={policyId} onChange={(e) => setPolicyId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
               <option value="">Select payroll policy...</option>
@@ -941,14 +939,14 @@ export function PayrollPage() {
             </select>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCreateRun(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!policyId} onClick={() => createRunMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Create</button>
+              <button type="button" disabled={!policyId} onClick={() => createRunMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Create</button>
             </div>
           </div>
         </div>
       )}
 
       {inspectRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl space-y-4 text-sm max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
@@ -957,7 +955,7 @@ export function PayrollPage() {
                   {inspectRecord.record.employee_code_snap} - {inspectRecord.record.employee_name_snap} ({inspectRecord.record.department_name_snap} / {inspectRecord.record.designation_name_snap})
                 </p>
               </div>
-              <button type="button" onClick={() => setInspectRecord(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setInspectRecord(null)} className="text-slate-600 hover:text-slate-700 cursor-pointer">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -980,7 +978,7 @@ export function PayrollPage() {
                     </div>
                   ))}
                   {!inspectRecord.record.lines?.some((l) => l.line_type === 'earning') && (
-                    <div className="px-3 py-3 text-slate-400">No itemized earning lines.</div>
+                    <div className="px-3 py-3 text-slate-600">No itemized earning lines.</div>
                   )}
                   <div className="flex justify-between px-3 py-2 bg-slate-50 font-bold text-[#0C1744]">
                     <span>Total Earnings</span>
@@ -999,7 +997,7 @@ export function PayrollPage() {
                     </div>
                   ))}
                   {!inspectRecord.record.lines?.some((l) => l.line_type === 'deduction') && (
-                    <div className="px-3 py-3 text-slate-400">No deductions in this period.</div>
+                    <div className="px-3 py-3 text-slate-600">No deductions in this period.</div>
                   )}
                   <div className="flex justify-between px-3 py-2 bg-slate-50 font-bold text-rose-700">
                     <span>Total Deductions</span>
@@ -1027,6 +1025,24 @@ export function PayrollPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmDeleteRunId !== null}
+        onClose={() => setConfirmDeleteRunId(null)}
+        onConfirm={() => {
+          if (confirmDeleteRunId !== null) {
+            deleteRunMutation.mutate(confirmDeleteRunId);
+            setConfirmDeleteRunId(null);
+          }
+        }}
+        title="Delete Draft Payroll Run"
+        description={
+          confirmDeleteRunId !== null
+            ? `Permanently delete draft payroll run #${confirmDeleteRunId}? Finalized or approved payroll runs cannot be deleted.`
+            : ''
+        }
+        confirmLabel="Delete Draft Run"
+        loading={deleteRunMutation.isPending}
+      />
     </div>
   );
 }

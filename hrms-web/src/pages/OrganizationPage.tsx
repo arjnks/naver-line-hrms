@@ -92,7 +92,7 @@ export function OrganizationPage() {
               setErrorMsg(null);
               setShowDeptModal(true);
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
           >
             <Plus className="h-4 w-4" /> Add Department
           </button>
@@ -119,7 +119,7 @@ export function OrganizationPage() {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="rounded-lg bg-[#FFF4EC] p-2 text-[#FF6800]">
+                    <div className="rounded-lg bg-[#FFF4EC] p-2 text-[#B94800]">
                       <Building2 className="h-4 w-4" />
                     </div>
                     <div>
@@ -166,7 +166,7 @@ export function OrganizationPage() {
                         setDesDept(dept);
                         setDesTitle('');
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-[#FF6800] hover:bg-[#FFF4EC] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-[#B94800] hover:bg-[#FFF4EC] cursor-pointer"
                     >
                       <Tag className="h-3 w-3" /> + Designation
                     </button>
@@ -179,7 +179,7 @@ export function OrganizationPage() {
       )}
 
       {showDeptModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">{editingDept ? 'Edit Department' : 'Add Department'}</h3>
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code (e.g. AIRFR)" className="w-full rounded-lg border border-slate-300 px-3 py-2 uppercase" />
@@ -196,13 +196,13 @@ export function OrganizationPage() {
       )}
 
       {desDept && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Add Designation to {desDept.name}</h3>
             <input value={desTitle} onChange={(e) => setDesTitle(e.target.value)} placeholder="Designation Title" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDesDept(null)} className="rounded-lg border border-slate-300 px-3 py-2">Cancel</button>
-              <button type="button" disabled={!desTitle.trim() || addDesMutation.isPending} onClick={() => addDesMutation.mutate()} className="rounded-lg bg-[#FF6800] px-3 py-2 font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={!desTitle.trim() || addDesMutation.isPending} onClick={() => addDesMutation.mutate()} className="rounded-lg bg-[#C2410C] px-3 py-2 font-semibold text-white disabled:opacity-50">
                 Add
               </button>
             </div>

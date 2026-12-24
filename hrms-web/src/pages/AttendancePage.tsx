@@ -386,7 +386,7 @@ export function AttendancePage() {
               <RefreshCw
                 className={`h-4 w-4 ${
                   requestSyncMutation.isPending || syncLogsQuery.data?.relay?.pending_request?.status === 'pending'
-                    ? 'animate-spin text-[#FF6800]'
+                    ? 'animate-spin text-[#B94800]'
                     : ''
                 }`}
               />
@@ -398,7 +398,7 @@ export function AttendancePage() {
                 setErrorMsg(null);
                 setShowManualModal(true);
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Record Attendance
@@ -436,7 +436,7 @@ export function AttendancePage() {
             type="button"
             onClick={() => setTab(key)}
             className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-              tab === key ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+              tab === key ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
             }`}
           >
             {label}
@@ -449,7 +449,7 @@ export function AttendancePage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
               <input
                 type="text"
                 value={dailySearch}
@@ -515,7 +515,7 @@ export function AttendancePage() {
                             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-[#0C1744]">
                               {row.status.replace('_', ' ')}
                             </span>
-                            {row.is_locked && <Lock className="h-3.5 w-3.5 text-slate-400" aria-label="Locked" />}
+                            {row.is_locked && <Lock className="h-3.5 w-3.5 text-slate-600" aria-label="Locked" />}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -552,7 +552,7 @@ export function AttendancePage() {
           ) : !correctionsQuery.data?.data.length ? (
             <div className="p-10 text-center text-sm text-slate-500">No attendance correction requests found.</div>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee &amp; Date</th>
@@ -571,7 +571,7 @@ export function AttendancePage() {
                     </td>
                     <td className="px-4 py-3 text-xs tabular-nums">
                       <div>Old: {String(c.original_snapshot.check_in_dubai ?? '-')} / {String(c.original_snapshot.check_out_dubai ?? '-')}</div>
-                      <div className="text-[#FF6800] font-medium">New: {String(c.proposed_snapshot.check_in_dubai ?? '-')} / {String(c.proposed_snapshot.check_out_dubai ?? '-')}</div>
+                      <div className="text-[#B94800] font-medium">New: {String(c.proposed_snapshot.check_in_dubai ?? '-')} / {String(c.proposed_snapshot.check_out_dubai ?? '-')}</div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">{c.reason}</td>
                     <td className="px-4 py-3">
@@ -593,7 +593,7 @@ export function AttendancePage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       )}
@@ -641,7 +641,7 @@ export function AttendancePage() {
                         <td className="px-3 py-3">{r.absent_days}</td>
                         <td className="px-3 py-3">{r.incomplete_days}</td>
                         <td className="px-3 py-3 font-medium">{formatMinutes(r.total_worked_minutes)}</td>
-                        <td className="px-3 py-3 font-medium text-[#FF6800]">{formatMinutes(r.total_overtime_minutes)}</td>
+                        <td className="px-3 py-3 font-medium text-[#B94800]">{formatMinutes(r.total_overtime_minutes)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -712,7 +712,7 @@ export function AttendancePage() {
                     type="button"
                     disabled={issueRelayTokenMutation.isPending}
                     onClick={() => issueRelayTokenMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF6800] bg-white px-3 py-1.5 text-xs font-semibold text-[#FF6800] hover:bg-orange-50 disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF6800] bg-white px-3 py-1.5 text-xs font-semibold text-[#B94800] hover:bg-orange-50 disabled:opacity-60 cursor-pointer"
                   >
                     <KeyRound className="h-3.5 w-3.5" />
                     Generate Relay Token
@@ -824,7 +824,7 @@ export function AttendancePage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#FF6800]" />
+                <Clock className="h-4 w-4 text-[#B94800]" />
                 <h3 className="text-base font-bold text-[#0C1744]">Configurable Shift Schedules</h3>
               </div>
               {canManage && (
@@ -859,7 +859,7 @@ export function AttendancePage() {
           {/* Holidays */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-[#FF6800]" />
+              <Calendar className="h-4 w-4 text-[#B94800]" />
               <h3 className="text-base font-bold text-[#0C1744]">Company Holidays</h3>
             </div>
             {canManage && (
@@ -890,7 +890,7 @@ export function AttendancePage() {
             <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-[#0C1744]">BioTime CSV Punch Fallback Import</h3>
-                <button type="button" onClick={downloadPunchTemplate} className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6800] hover:underline cursor-pointer">
+                <button type="button" onClick={downloadPunchTemplate} className="inline-flex items-center gap-1 text-xs font-semibold text-[#B94800] hover:underline cursor-pointer">
                   <FileSpreadsheet className="h-3.5 w-3.5" /> Template CSV
                 </button>
               </div>
@@ -900,7 +900,7 @@ export function AttendancePage() {
                   type="button"
                   disabled={!punchCsvFile || importPunchCsvMutation.isPending}
                   onClick={() => importPunchCsvMutation.mutate()}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   Import Raw Punches
@@ -923,7 +923,7 @@ export function AttendancePage() {
 
       {/* Manual Attendance Modal */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Record Manual Attendance</h3>
             <select value={manualEmpId} onChange={(e) => setManualEmpId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -935,12 +935,12 @@ export function AttendancePage() {
             <input type="date" value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-slate-500">Check-In (Dubai)</label>
-                <input type="time" value={manualIn} onChange={(e) => setManualIn(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="attendancepage-field-1" className="text-xs text-slate-500">Check-In (Dubai)</label>
+                <input id="attendancepage-field-1" type="time" value={manualIn} onChange={(e) => setManualIn(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="text-xs text-slate-500">Check-Out (Dubai)</label>
-                <input type="time" value={manualOut} onChange={(e) => setManualOut(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="attendancepage-field-2" className="text-xs text-slate-500">Check-Out (Dubai)</label>
+                <input id="attendancepage-field-2" type="time" value={manualOut} onChange={(e) => setManualOut(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <select value={manualStatus} onChange={(e) => setManualStatus(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -958,7 +958,7 @@ export function AttendancePage() {
 
       {/* Request Correction Modal */}
       {corrTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Submit Attendance Correction</h3>
             <p className="text-xs text-slate-500">{corrTarget.employee?.full_name} ({corrTarget.attendance_date})</p>
@@ -972,7 +972,7 @@ export function AttendancePage() {
             <textarea value={corrReason} onChange={(e) => setCorrReason(e.target.value)} rows={2} placeholder="Mandatory reason for correction..." className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setCorrTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={corrReason.trim().length < 3 || submitCorrectionMutation.isPending} onClick={() => submitCorrectionMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
+              <button type="button" disabled={corrReason.trim().length < 3 || submitCorrectionMutation.isPending} onClick={() => submitCorrectionMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
             </div>
           </div>
         </div>
@@ -980,7 +980,7 @@ export function AttendancePage() {
 
       {/* Review Correction Modal */}
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Review Correction</h3>
             <p className="text-xs text-slate-600">{reviewTarget.reason}</p>
@@ -998,7 +998,7 @@ export function AttendancePage() {
 
       {/* Add Shift Modal */}
       {showShiftModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Add Shift Schedule</h3>
             <input value={shiftName} onChange={(e) => setShiftName(e.target.value)} placeholder="Shift Name (e.g. Ops Day Shift)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
@@ -1015,8 +1015,8 @@ export function AttendancePage() {
               Overnight shift (crosses midnight)
             </label>
             <div>
-              <label className="block text-xs text-slate-500">Late Grace (minutes)</label>
-              <input type="number" min="0" value={shiftGraceLate} onChange={(e) => setShiftGraceLate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="attendancepage-field-3" className="block text-xs text-slate-500">Late Grace (minutes)</label>
+              <input id="attendancepage-field-3" type="number" min="0" value={shiftGraceLate} onChange={(e) => setShiftGraceLate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <div>
               <label className="block text-xs text-slate-500 mb-1">Weekly Off Days</label>

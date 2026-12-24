@@ -178,7 +178,7 @@ export function IncentivesPage() {
             <input type="number" value={invoicedAmt} onChange={(e) => setInvoicedAmt(e.target.value)} placeholder="Invoiced AED" className="rounded border border-slate-300 px-2.5 py-2" />
             <div className="flex gap-1">
               <input type="number" value={collectedAmt} onChange={(e) => setCollectedAmt(e.target.value)} placeholder="Collected" className="w-full rounded border border-slate-300 px-2.5 py-2" />
-              <button type="button" disabled={!targetEmpId || !targetGoal} onClick={() => saveTargetMutation.mutate()} className="rounded bg-[#FF6800] px-3 py-2 font-semibold text-white disabled:opacity-50">Save</button>
+              <button type="button" disabled={!targetEmpId || !targetGoal} onClick={() => saveTargetMutation.mutate()} className="rounded bg-[#C2410C] px-3 py-2 font-semibold text-white disabled:opacity-50">Save</button>
             </div>
           </div>
 
@@ -230,7 +230,7 @@ export function IncentivesPage() {
         {!recordsQuery.data?.data.length ? (
           <div className="p-10 text-center text-sm text-slate-500">No sales incentive records calculated yet.</div>
         ) : (
-          <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
             <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Sales Staff</th>
@@ -254,7 +254,7 @@ export function IncentivesPage() {
                       <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'recommend' })} className="rounded bg-[#0C1744] px-2.5 py-1 text-xs font-semibold text-white">Recommend</button>
                     )}
                     {canVerify && r.status === 'recommended' && (
-                      <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'verify' })} className="rounded bg-[#FF6800] px-2.5 py-1 text-xs font-semibold text-white">Verify</button>
+                      <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'verify' })} className="rounded bg-[#C2410C] px-2.5 py-1 text-xs font-semibold text-white">Verify</button>
                     )}
                     {canApprove && r.status === 'verified' && (
                       <button type="button" onClick={() => transitionMutation.mutate({ id: r.id, action: 'approve' })} className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">Approve</button>
@@ -263,7 +263,7 @@ export function IncentivesPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </div>

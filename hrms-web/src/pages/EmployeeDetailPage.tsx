@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Award, Download, Edit3, FileText, History, Plus, RefreshCw, ShieldAlert, Trash2, Upload, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Breadcrumbs, ConfirmDialog } from '../components/ui';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
 import { middleTruncate } from '../lib/format';
@@ -52,6 +53,7 @@ export function EmployeeDetailPage() {
   const [addCompId, setAddCompId] = useState('');
   const [newCompName, setNewCompName] = useState('');
   const [newCompType, setNewCompType] = useState<'earning' | 'deduction'>('earning');
+  const [confirmDeleteComp, setConfirmDeleteComp] = useState<SalaryComponentItem | null>(null);
 
   const [showPromoteModal, setShowPromoteModal] = useState(false);
   const [promoteForm, setPromoteForm] = useState({
@@ -338,9 +340,15 @@ export function EmployeeDetailPage() {
 
   return (
     <div className="space-y-5">
+      <Breadcrumbs
+        items={[
+          { label: 'Employees', to: '/employees' },
+          { label: `${emp.employee_code} · ${emp.full_name}` },
+        ]}
+      />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link to="/employees" className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50">
+          <Link to="/employees" aria-label="Back to employees" className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50">
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
@@ -379,7 +387,7 @@ export function EmployeeDetailPage() {
                 });
                 setShowPromoteModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
             >
               <Award className="h-3.5 w-3.5" /> Promote / Transfer
             </button>
@@ -443,7 +451,7 @@ export function EmployeeDetailPage() {
           type="button"
           onClick={() => setTab('profile')}
           className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-            tab === 'profile' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+            tab === 'profile' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
           }`}
         >
           Profile &amp; IDs
@@ -452,7 +460,7 @@ export function EmployeeDetailPage() {
           type="button"
           onClick={() => setTab('history')}
           className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-            tab === 'history' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+            tab === 'history' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
           }`}
         >
           <History className="h-4 w-4" />
@@ -463,7 +471,7 @@ export function EmployeeDetailPage() {
             type="button"
             onClick={() => setTab('documents')}
             className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-              tab === 'documents' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+              tab === 'documents' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
             }`}
           >
             <FileText className="h-4 w-4" />
@@ -475,7 +483,7 @@ export function EmployeeDetailPage() {
             type="button"
             onClick={() => setTab('compensation')}
             className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-              tab === 'compensation' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
+              tab === 'compensation' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600 hover:text-[#0C1744]'
             }`}
           >
             <Wallet className="h-4 w-4" />
@@ -488,7 +496,7 @@ export function EmployeeDetailPage() {
       {tab === 'profile' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5 text-sm">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Employment &amp; Contact</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Employment &amp; Contact</h3>
             <div className="flex justify-between"><span className="text-slate-500">Joining Date</span><span className="font-medium tabular-nums">{emp.date_of_joining?.slice(0, 10)}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Employment Type</span><span className="font-medium capitalize">{emp.employment_type}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Reporting Manager</span><span className="font-medium">{emp.reporting_manager?.full_name ?? '-'}</span></div>
@@ -502,7 +510,7 @@ export function EmployeeDetailPage() {
                   {emp.user.username} ({emp.user.is_active ? 'Active' : 'Inactive'})
                 </span>
               ) : (
-                <Link to="/users" className="text-xs font-semibold text-[#FF6800] hover:underline">
+                <Link to="/users" className="text-xs font-semibold text-[#B94800] hover:underline">
                   No login assigned - Create in Users &amp; Access
                 </Link>
               )}
@@ -510,7 +518,7 @@ export function EmployeeDetailPage() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5 text-sm">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">UAE IDs &amp; Banking</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">UAE IDs &amp; Banking</h3>
             <div className="flex justify-between"><span className="text-slate-500">Passport No / Expiry</span><span className="font-medium tabular-nums">{emp.passport_number ?? '-'} ({emp.passport_expiry?.slice(0, 10) ?? '-'})</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Visa Type / Expiry</span><span className="font-medium tabular-nums">{emp.visa_type ?? '-'} ({emp.visa_expiry?.slice(0, 10) ?? '-'})</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Emirates ID / Expiry</span><span className="font-medium tabular-nums">{emp.emirates_id_number ?? '-'} ({emp.emirates_id_expiry?.slice(0, 10) ?? '-'})</span></div>
@@ -567,7 +575,7 @@ export function EmployeeDetailPage() {
                   setDocFile(null);
                   setShowUploadDoc(true);
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload Document
@@ -581,7 +589,7 @@ export function EmployeeDetailPage() {
             ) : !documentsQuery.data?.length ? (
               <div className="p-8 text-center text-sm text-slate-500">No documents uploaded yet.</div>
             ) : (
-              <table className="w-full text-left text-sm">
+              <div className="overflow-x-auto"><table className="w-full text-left text-sm">
                 <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Category</th>
@@ -593,7 +601,7 @@ export function EmployeeDetailPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {documentsQuery.data.map((doc) => (
-                    <tr key={doc.id} className={doc.is_current ? '' : 'bg-slate-50/70 text-slate-400'}>
+                    <tr key={doc.id} className={doc.is_current ? '' : 'bg-slate-50/70 text-slate-600'}>
                       <td className="px-4 py-3 capitalize text-xs font-semibold">{doc.category.replace('_', ' ')}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-800">{doc.title}</div>
@@ -625,7 +633,7 @@ export function EmployeeDetailPage() {
                               setDocFile(null);
                               setShowUploadDoc(true);
                             }}
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#FF6800] hover:bg-[#FFF4EC] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#B94800] hover:bg-[#FFF4EC] cursor-pointer"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
                             Replace
@@ -635,7 +643,7 @@ export function EmployeeDetailPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </div>
@@ -720,16 +728,16 @@ export function EmployeeDetailPage() {
 
       {/* Status Modal */}
       {showStatusModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <div className="flex items-center gap-2 text-amber-600 mb-3">
+            <div className="flex items-center gap-2 text-amber-800 mb-3">
               <ShieldAlert className="h-5 w-5" />
               <h3 className="text-base font-bold text-[#0C1744]">Change Employment Status</h3>
             </div>
             <div className="space-y-3 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">New Status</label>
-                <select
+                <label htmlFor="employeedetailpage-field-1" className="block text-xs font-semibold text-slate-700">New Status</label>
+                <select id="employeedetailpage-field-1"
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as 'active' | 'resigned' | 'terminated')}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
@@ -741,13 +749,13 @@ export function EmployeeDetailPage() {
               </div>
               {newStatus !== 'active' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Last Working Day</label>
-                  <input type="date" value={lastWorkingDay} onChange={(e) => setLastWorkingDay(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                  <label htmlFor="employeedetailpage-field-2" className="block text-xs font-semibold text-slate-700">Last Working Day</label>
+                  <input id="employeedetailpage-field-2" type="date" value={lastWorkingDay} onChange={(e) => setLastWorkingDay(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Notes</label>
-                <textarea value={statusNotes} onChange={(e) => setStatusNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-3" className="block text-xs font-semibold text-slate-700">Notes</label>
+                <textarea id="employeedetailpage-field-3" value={statusNotes} onChange={(e) => setStatusNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -764,15 +772,15 @@ export function EmployeeDetailPage() {
 
       {/* Document Upload/Replace Modal */}
       {showUploadDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-[#0C1744] mb-4">
               {replaceDocTarget ? `Replace Document (v${replaceDocTarget.version + 1})` : 'Upload Document'}
             </h3>
             <div className="space-y-3 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Category</label>
-                <select value={docCategory} onChange={(e) => setDocCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="employeedetailpage-field-4" className="block text-xs font-semibold text-slate-700">Category</label>
+                <select id="employeedetailpage-field-4" value={docCategory} onChange={(e) => setDocCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="passport">Passport</option>
                   <option value="emirates_id">Emirates ID</option>
                   <option value="visa">Visa</option>
@@ -782,16 +790,16 @@ export function EmployeeDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Title *</label>
-                <input value={docTitle} onChange={(e) => setDocTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-5" className="block text-xs font-semibold text-slate-700">Title *</label>
+                <input id="employeedetailpage-field-5" value={docTitle} onChange={(e) => setDocTitle(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Expiry Date (Optional)</label>
-                <input type="date" value={docExpiry} onChange={(e) => setDocExpiry(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-6" className="block text-xs font-semibold text-slate-700">Expiry Date (Optional)</label>
+                <input id="employeedetailpage-field-6" type="date" value={docExpiry} onChange={(e) => setDocExpiry(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">File (PDF/JPG/PNG/DOCX, max 10MB)</label>
-                <input type="file" onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-xs" />
+                <label htmlFor="employeedetailpage-field-7" className="block text-xs font-semibold text-slate-700">File (PDF/JPG/PNG/DOCX, max 10MB)</label>
+                <input id="employeedetailpage-field-7" type="file" onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-xs" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -802,7 +810,7 @@ export function EmployeeDetailPage() {
                 type="button"
                 disabled={!docFile || !docTitle.trim() || uploadDocMutation.isPending}
                 onClick={() => uploadDocMutation.mutate()}
-                className="rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {uploadDocMutation.isPending ? 'Uploading...' : 'Upload'}
               </button>
@@ -813,13 +821,13 @@ export function EmployeeDetailPage() {
 
       {/* Salary Modal */}
       {showSalaryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-[#0C1744] mb-4">Assign / Revise Salary Structure (AED)</h3>
             <div className="space-y-3 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Effective From *</label>
-                <input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-8" className="block text-xs font-semibold text-slate-700">Effective From *</label>
+                <input id="employeedetailpage-field-8" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
                 {componentsQuery.data
@@ -853,11 +861,7 @@ export function EmployeeDetailPage() {
                             <button
                               type="button"
                               title="Delete component globally"
-                              onClick={() => {
-                                if (window.confirm(`Delete "${comp.name}" component? (Historical structures are preserved.)`)) {
-                                  deleteComponentMutation.mutate(comp.id);
-                                }
-                              }}
+                              onClick={() => setConfirmDeleteComp(comp)}
                               className="rounded border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -921,7 +925,7 @@ export function EmployeeDetailPage() {
                     type="button"
                     disabled={!newCompName.trim() || createComponentMutation.isPending}
                     onClick={() => createComponentMutation.mutate()}
-                    className="inline-flex items-center gap-1 rounded bg-[#FF6800] px-2.5 py-1.5 font-semibold text-white disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded bg-[#C2410C] px-2.5 py-1.5 font-semibold text-white disabled:opacity-50 cursor-pointer"
                   >
                     <Plus className="h-3 w-3" /> Add
                   </button>
@@ -929,8 +933,8 @@ export function EmployeeDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Revision Reason</label>
-                <input value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-9" className="block text-xs font-semibold text-slate-700">Revision Reason</label>
+                <input id="employeedetailpage-field-9" value={revisionReason} onChange={(e) => setRevisionReason(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -952,22 +956,22 @@ export function EmployeeDetailPage() {
 
       {/* Edit Employee Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-[#0C1744]">Edit Employee Profile</h3>
-              <button type="button" onClick={() => setShowEditModal(false)} className="text-slate-400">
+              <button type="button" onClick={() => setShowEditModal(false)} className="text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input value={editForm.full_name} onChange={(e) => setEditForm((p) => ({ ...p, full_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-10" className="block text-xs font-semibold text-slate-700">Full Name *</label>
+                <input id="employeedetailpage-field-10" value={editForm.full_name} onChange={(e) => setEditForm((p) => ({ ...p, full_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Department</label>
-                <select
+                <label htmlFor="employeedetailpage-field-11" className="block text-xs font-semibold text-slate-700">Department</label>
+                <select id="employeedetailpage-field-11"
                   value={editForm.department_id}
                   onChange={(e) => {
                     const nextDeptId = e.target.value;
@@ -984,16 +988,16 @@ export function EmployeeDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Designation</label>
-                <select value={editForm.designation_id} onChange={(e) => setEditForm((p) => ({ ...p, designation_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="employeedetailpage-field-12" className="block text-xs font-semibold text-slate-700">Designation</label>
+                <select id="employeedetailpage-field-12" value={editForm.designation_id} onChange={(e) => setEditForm((p) => ({ ...p, designation_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   {designationsQuery.data
                     ?.filter((des) => !editForm.department_id || des.department_id === Number(editForm.department_id))
                     .map((des) => <option key={des.id} value={des.id}>{des.title}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Reporting Manager</label>
-                <select value={editForm.reporting_manager_id} onChange={(e) => setEditForm((p) => ({ ...p, reporting_manager_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="employeedetailpage-field-13" className="block text-xs font-semibold text-slate-700">Reporting Manager</label>
+                <select id="employeedetailpage-field-13" value={editForm.reporting_manager_id} onChange={(e) => setEditForm((p) => ({ ...p, reporting_manager_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="">None</option>
                   {employeesLookupQuery.data?.filter((m) => m.id !== employeeId).map((m) => (
                     <option key={m.id} value={m.id}>{m.employee_code} - {m.full_name}</option>
@@ -1001,13 +1005,13 @@ export function EmployeeDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">BioTime PIN</label>
-                <input value={editForm.biometric_pin} onChange={(e) => setEditForm((p) => ({ ...p, biometric_pin: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-14" className="block text-xs font-semibold text-slate-700">BioTime PIN</label>
+                <input id="employeedetailpage-field-14" value={editForm.biometric_pin} onChange={(e) => setEditForm((p) => ({ ...p, biometric_pin: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               {isAdmin && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Date of Joining (Admin Only)</label>
-                  <input
+                  <label htmlFor="employeedetailpage-field-15" className="block text-xs font-semibold text-slate-700">Date of Joining (Admin Only)</label>
+                  <input id="employeedetailpage-field-15"
                     type="date"
                     value={editForm.date_of_joining}
                     onChange={(e) => setEditForm((p) => ({ ...p, date_of_joining: e.target.value }))}
@@ -1016,52 +1020,52 @@ export function EmployeeDetailPage() {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Phone</label>
-                <input value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-16" className="block text-xs font-semibold text-slate-700">Phone</label>
+                <input id="employeedetailpage-field-16" value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Email</label>
-                <input type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-17" className="block text-xs font-semibold text-slate-700">Email</label>
+                <input id="employeedetailpage-field-17" type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Passport Number</label>
-                <input value={editForm.passport_number} onChange={(e) => setEditForm((p) => ({ ...p, passport_number: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-18" className="block text-xs font-semibold text-slate-700">Passport Number</label>
+                <input id="employeedetailpage-field-18" value={editForm.passport_number} onChange={(e) => setEditForm((p) => ({ ...p, passport_number: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Passport Expiry</label>
-                <input type="date" value={editForm.passport_expiry} onChange={(e) => setEditForm((p) => ({ ...p, passport_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-19" className="block text-xs font-semibold text-slate-700">Passport Expiry</label>
+                <input id="employeedetailpage-field-19" type="date" value={editForm.passport_expiry} onChange={(e) => setEditForm((p) => ({ ...p, passport_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Visa Type</label>
-                <input value={editForm.visa_type} onChange={(e) => setEditForm((p) => ({ ...p, visa_type: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-20" className="block text-xs font-semibold text-slate-700">Visa Type</label>
+                <input id="employeedetailpage-field-20" value={editForm.visa_type} onChange={(e) => setEditForm((p) => ({ ...p, visa_type: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
-                <input type="date" value={editForm.visa_expiry} onChange={(e) => setEditForm((p) => ({ ...p, visa_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-21" className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
+                <input id="employeedetailpage-field-21" type="date" value={editForm.visa_expiry} onChange={(e) => setEditForm((p) => ({ ...p, visa_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Emirates ID</label>
-                <input value={editForm.emirates_id_number} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_number: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-22" className="block text-xs font-semibold text-slate-700">Emirates ID</label>
+                <input id="employeedetailpage-field-22" value={editForm.emirates_id_number} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_number: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
-                <input type="date" value={editForm.emirates_id_expiry} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-23" className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
+                <input id="employeedetailpage-field-23" type="date" value={editForm.emirates_id_expiry} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Bank Name</label>
-                <input value={editForm.bank_name} onChange={(e) => setEditForm((p) => ({ ...p, bank_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-24" className="block text-xs font-semibold text-slate-700">Bank Name</label>
+                <input id="employeedetailpage-field-24" value={editForm.bank_name} onChange={(e) => setEditForm((p) => ({ ...p, bank_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">IBAN</label>
-                <input value={editForm.iban} onChange={(e) => setEditForm((p) => ({ ...p, iban: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-25" className="block text-xs font-semibold text-slate-700">IBAN</label>
+                <input id="employeedetailpage-field-25" value={editForm.iban} onChange={(e) => setEditForm((p) => ({ ...p, iban: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Effective Date (if changing role)</label>
-                <input type="date" value={editForm.effective_from} onChange={(e) => setEditForm((p) => ({ ...p, effective_from: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-26" className="block text-xs font-semibold text-slate-700">Effective Date (if changing role)</label>
+                <input id="employeedetailpage-field-26" type="date" value={editForm.effective_from} onChange={(e) => setEditForm((p) => ({ ...p, effective_from: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Change Notes (Logged in History)</label>
-                <input value={editForm.change_notes} onChange={(e) => setEditForm((p) => ({ ...p, change_notes: e.target.value }))} placeholder="e.g. Promoted / Transferred" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-27" className="block text-xs font-semibold text-slate-700">Change Notes (Logged in History)</label>
+                <input id="employeedetailpage-field-27" value={editForm.change_notes} onChange={(e) => setEditForm((p) => ({ ...p, change_notes: e.target.value }))} placeholder="e.g. Promoted / Transferred" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -1076,17 +1080,17 @@ export function EmployeeDetailPage() {
 
       {/* Promote / Transfer Modal */}
       {showPromoteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[#0C1744]">Promote / Change Designation</h3>
-              <button type="button" onClick={() => setShowPromoteModal(false)} className="text-slate-400">
+              <button type="button" onClick={() => setShowPromoteModal(false)} className="text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Department</label>
-              <select
+              <label htmlFor="employeedetailpage-field-28" className="block text-xs font-semibold text-slate-700">Department</label>
+              <select id="employeedetailpage-field-28"
                 value={promoteForm.department_id}
                 onChange={(e) => {
                   const nextDeptId = e.target.value;
@@ -1103,16 +1107,16 @@ export function EmployeeDetailPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">New Designation *</label>
-              <select value={promoteForm.designation_id} onChange={(e) => setPromoteForm((p) => ({ ...p, designation_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <label htmlFor="employeedetailpage-field-29" className="block text-xs font-semibold text-slate-700">New Designation *</label>
+              <select id="employeedetailpage-field-29" value={promoteForm.designation_id} onChange={(e) => setPromoteForm((p) => ({ ...p, designation_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 {designationsQuery.data
                   ?.filter((des) => !promoteForm.department_id || des.department_id === Number(promoteForm.department_id))
                   .map((des) => <option key={des.id} value={des.id}>{des.title}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Reporting Manager</label>
-              <select value={promoteForm.reporting_manager_id} onChange={(e) => setPromoteForm((p) => ({ ...p, reporting_manager_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <label htmlFor="employeedetailpage-field-30" className="block text-xs font-semibold text-slate-700">Reporting Manager</label>
+              <select id="employeedetailpage-field-30" value={promoteForm.reporting_manager_id} onChange={(e) => setPromoteForm((p) => ({ ...p, reporting_manager_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="">None</option>
                 {employeesLookupQuery.data?.filter((m) => m.id !== employeeId).map((m) => (
                   <option key={m.id} value={m.id}>{m.employee_code} - {m.full_name}</option>
@@ -1120,12 +1124,12 @@ export function EmployeeDetailPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Effective Date *</label>
-              <input type="date" value={promoteForm.effective_from} onChange={(e) => setPromoteForm((p) => ({ ...p, effective_from: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="employeedetailpage-field-31" className="block text-xs font-semibold text-slate-700">Effective Date *</label>
+              <input id="employeedetailpage-field-31" type="date" value={promoteForm.effective_from} onChange={(e) => setPromoteForm((p) => ({ ...p, effective_from: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Promotion / Change Notes</label>
-              <input value={promoteForm.change_notes} onChange={(e) => setPromoteForm((p) => ({ ...p, change_notes: e.target.value }))} placeholder="e.g. Promoted to Senior Executive" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="employeedetailpage-field-32" className="block text-xs font-semibold text-slate-700">Promotion / Change Notes</label>
+              <input id="employeedetailpage-field-32" value={promoteForm.change_notes} onChange={(e) => setPromoteForm((p) => ({ ...p, change_notes: e.target.value }))} placeholder="e.g. Promoted to Senior Executive" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setShowPromoteModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
@@ -1133,7 +1137,7 @@ export function EmployeeDetailPage() {
                 type="button"
                 disabled={!promoteForm.designation_id || !promoteForm.effective_from || promoteMutation.isPending}
                 onClick={() => promoteMutation.mutate()}
-                className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50"
               >
                 {promoteMutation.isPending ? 'Saving...' : 'Save Promotion'}
               </button>
@@ -1141,6 +1145,24 @@ export function EmployeeDetailPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteComp)}
+        onClose={() => setConfirmDeleteComp(null)}
+        onConfirm={() => {
+          if (confirmDeleteComp) {
+            deleteComponentMutation.mutate(confirmDeleteComp.id);
+            setConfirmDeleteComp(null);
+          }
+        }}
+        title="Delete Salary Component"
+        description={
+          confirmDeleteComp
+            ? `Delete "${confirmDeleteComp.name}" globally? Existing historical salary structures are preserved (deactivated safely if previously referenced).`
+            : ''
+        }
+        confirmLabel="Delete Component"
+        loading={deleteComponentMutation.isPending}
+      />
     </div>
   );
 }

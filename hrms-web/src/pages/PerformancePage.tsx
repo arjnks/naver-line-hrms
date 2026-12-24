@@ -132,7 +132,7 @@ export function PerformancePage() {
             <input value={cycleName} onChange={(e) => setCycleName(e.target.value)} placeholder="Cycle Name (e.g. FY 2026 Annual Review)" className="flex-1 min-w-48 rounded border border-slate-300 px-3 py-2" />
             <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded border border-slate-300 px-3 py-2" />
             <input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="rounded border border-slate-300 px-3 py-2" />
-            <button type="button" disabled={!cycleName.trim()} onClick={() => createCycleMutation.mutate()} className="inline-flex items-center gap-1 rounded bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50 cursor-pointer">
+            <button type="button" disabled={!cycleName.trim()} onClick={() => createCycleMutation.mutate()} className="inline-flex items-center gap-1 rounded bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50 cursor-pointer">
               <Plus className="h-3.5 w-3.5" /> Create Cycle
             </button>
           </div>
@@ -155,7 +155,7 @@ export function PerformancePage() {
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto"><table className="w-full text-left text-xs">
           <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Employee</th>
@@ -212,16 +212,16 @@ export function PerformancePage() {
               <tr><td colSpan={7} className="p-8 text-center text-slate-500">No performance appraisals assigned yet.</td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {selfTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Self-Assessment ({selfTarget.employee?.full_name})</h3>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Self Rating (1 to 5)</label>
-              <select value={selfRating} onChange={(e) => setSelfRating(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <label htmlFor="performancepage-field-1" className="block text-xs font-semibold text-slate-700 mb-1">Self Rating (1 to 5)</label>
+              <select id="performancepage-field-1" value={selfRating} onChange={(e) => setSelfRating(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="5">5 - Exceptional</option>
                 <option value="4">4 - Exceeds Expectations</option>
                 <option value="3">3 - Meets Expectations</option>
@@ -233,14 +233,14 @@ export function PerformancePage() {
             <textarea rows={3} value={selfComments} onChange={(e) => setSelfComments(e.target.value)} placeholder="Key achievements and comments" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setSelfTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!selfComments.trim()} onClick={() => selfSubmitMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
+              <button type="button" disabled={!selfComments.trim()} onClick={() => selfSubmitMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Submit</button>
             </div>
           </div>
         </div>
       )}
 
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Manager Review ({reviewTarget.employee?.full_name})</h3>
             {reviewTarget.self_comments && (
@@ -249,8 +249,8 @@ export function PerformancePage() {
               </div>
             )}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Manager Rating (1 to 5)</label>
-              <select value={mgrRating} onChange={(e) => setMgrRating(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <label htmlFor="performancepage-field-2" className="block text-xs font-semibold text-slate-700 mb-1">Manager Rating (1 to 5)</label>
+              <select id="performancepage-field-2" value={mgrRating} onChange={(e) => setMgrRating(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="5">5 - Exceptional</option>
                 <option value="4">4 - Exceeds Expectations</option>
                 <option value="3">3 - Meets Expectations</option>

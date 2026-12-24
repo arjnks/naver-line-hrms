@@ -106,7 +106,7 @@ export function ExpiryReportsPage() {
             type="button"
             disabled={scanMutation.isPending}
             onClick={() => scanMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
             {scanMutation.isPending ? 'Scanning...' : 'Scan & Trigger Alerts'}
@@ -133,7 +133,7 @@ export function ExpiryReportsPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-[#0C1744]">
-              <BellRing className="h-4 w-4 text-[#FF6800]" />
+              <BellRing className="h-4 w-4 text-[#B94800]" />
               <span>Automated Expiry Alerts ({alertsQuery.data?.unread_count ?? 0} Unread)</span>
             </div>
             <span className="text-xs text-slate-500">Scheduled daily at 08:00 Asia/Dubai</span>
@@ -159,7 +159,7 @@ export function ExpiryReportsPage() {
                     <Check className="h-3 w-3" /> Acknowledge
                   </button>
                 ) : (
-                  <span className="text-xs text-slate-400">Acknowledged by {a.acknowledged_by?.name ?? 'User'}</span>
+                  <span className="text-xs text-slate-600">Acknowledged by {a.acknowledged_by?.name ?? 'User'}</span>
                 )}
               </div>
             ))}

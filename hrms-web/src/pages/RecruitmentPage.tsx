@@ -163,7 +163,7 @@ export function RecruitmentPage() {
             <button type="button" onClick={() => setShowOpeningModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1744] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
               <Plus className="h-4 w-4" /> New Opening
             </button>
-            <button type="button" onClick={() => setShowCandModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
+            <button type="button" onClick={() => setShowCandModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
               <UserPlus className="h-4 w-4" /> Add Candidate
             </button>
           </div>
@@ -184,8 +184,8 @@ export function RecruitmentPage() {
       )}
 
       <div className="flex gap-2 border-b border-slate-200">
-        <button type="button" onClick={() => setTab('openings')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'openings' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Job Openings</button>
-        <button type="button" onClick={() => setTab('candidates')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'candidates' ? 'border-[#FF6800] text-[#FF6800]' : 'border-transparent text-slate-600'}`}>Candidate Pipeline</button>
+        <button type="button" onClick={() => setTab('openings')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'openings' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Job Openings</button>
+        <button type="button" onClick={() => setTab('candidates')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer ${tab === 'candidates' ? 'border-[#FF6800] text-[#B94800]' : 'border-transparent text-slate-600'}`}>Candidate Pipeline</button>
       </div>
 
       {tab === 'openings' && (
@@ -194,7 +194,7 @@ export function RecruitmentPage() {
             <div key={op.id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-2 text-xs">
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-[#FF6800]">{op.code}</span>
+                  <span className="font-mono text-xs font-semibold text-[#B94800]">{op.code}</span>
                   <h3 className="text-sm font-bold text-[#0C1744] flex items-center gap-1.5">
                     <Briefcase className="h-4 w-4 text-[#0C1744]" /> {op.title}
                   </h3>
@@ -229,7 +229,7 @@ export function RecruitmentPage() {
 
       {tab === 'candidates' && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto"><table className="w-full text-left text-xs">
             <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Candidate</th>
@@ -282,12 +282,12 @@ export function RecruitmentPage() {
                 <tr><td colSpan={canManage ? 5 : 4} className="p-8 text-center text-slate-500">No candidates in pipeline yet.</td></tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
       {showOpeningModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Create Job Opening</h3>
             <input value={opCode} onChange={(e) => setOpCode(e.target.value)} placeholder="Requisition Code (e.g. REQ-OPS-01)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
@@ -304,14 +304,14 @@ export function RecruitmentPage() {
             <textarea rows={2} value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder="Description / Requirements" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowOpeningModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!opCode.trim() || !opTitle.trim() || !opDeptId} onClick={() => createOpeningMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Create</button>
+              <button type="button" disabled={!opCode.trim() || !opTitle.trim() || !opDeptId} onClick={() => createOpeningMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Create</button>
             </div>
           </div>
         </div>
       )}
 
       {showCandModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Add Candidate</h3>
             <select value={candOpeningId} onChange={(e) => setCandOpeningId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -325,20 +325,20 @@ export function RecruitmentPage() {
             <textarea rows={2} value={candNotes} onChange={(e) => setCandNotes(e.target.value)} placeholder="Notes" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCandModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!candOpeningId || !candName.trim()} onClick={() => createCandidateMutation.mutate()} className="rounded-lg bg-[#FF6800] px-4 py-2 font-semibold text-white disabled:opacity-50">Save</button>
+              <button type="button" disabled={!candOpeningId || !candName.trim()} onClick={() => createCandidateMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Save</button>
             </div>
           </div>
         </div>
       )}
 
       {hireTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Onboard {hireTarget.full_name}</h3>
             <input value={hireEmpCode} onChange={(e) => setHireEmpCode(e.target.value)} placeholder="New Employee Code (e.g. NL-150)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Date of Joining</label>
-              <input type="date" value={hireJoinDate} onChange={(e) => setHireJoinDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label htmlFor="recruitmentpage-field-1" className="block text-xs font-semibold text-slate-700 mb-1">Date of Joining</label>
+              <input id="recruitmentpage-field-1" type="date" value={hireJoinDate} onChange={(e) => setHireJoinDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setHireTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>

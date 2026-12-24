@@ -113,7 +113,7 @@ export function ReportsPage() {
           <button
             type="button"
             onClick={() => void downloadFile('xlsx')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6800] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
           >
             <FileSpreadsheet className="h-4 w-4" /> Export Excel (.xlsx)
           </button>

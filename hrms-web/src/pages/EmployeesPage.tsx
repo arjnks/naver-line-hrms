@@ -182,7 +182,7 @@ export function EmployeesPage() {
                 setActionError(null);
                 setShowCreate(true);
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#FF6800] px-4 py-2 text-sm font-semibold text-white hover:bg-[#E55D00] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Add Employee
@@ -212,7 +212,7 @@ export function EmployeesPage() {
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
           <input
             type="text"
             value={search}
@@ -355,33 +355,33 @@ export function EmployeesPage() {
 
       {/* Create Employee Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-[#0C1744]">Add Employee Profile</h3>
-              <button type="button" onClick={() => setShowCreate(false)} className="text-slate-400">
+              <button type="button" onClick={() => setShowCreate(false)} className="text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleSubmit((v) => createMutation.mutate(v))} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Employee ID *</label>
-                <input {...register('employee_code')} placeholder="NL-0101" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-1" className="block text-xs font-semibold text-slate-700">Employee ID *</label>
+                <input id="employeespage-field-1" {...register('employee_code')} placeholder="NL-0101" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 {errors.employee_code && <p className="mt-1 text-xs text-rose-600">{errors.employee_code.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">BioTime PIN</label>
-                <input {...register('biometric_pin')} placeholder="Optional" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-2" className="block text-xs font-semibold text-slate-700">BioTime PIN</label>
+                <input id="employeespage-field-2" {...register('biometric_pin')} placeholder="Optional" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
-                <input {...register('full_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-3" className="block text-xs font-semibold text-slate-700">Full Name *</label>
+                <input id="employeespage-field-3" {...register('full_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 {errors.full_name && <p className="mt-1 text-xs text-rose-600">{errors.full_name.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Department *</label>
-                <select {...register('department_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="employeespage-field-4" className="block text-xs font-semibold text-slate-700">Department *</label>
+                <select id="employeespage-field-4" {...register('department_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="">Select department...</option>
                   {departmentsQuery.data?.map((d) => (
                     <option key={d.id} value={d.id}>{d.name}</option>
@@ -390,8 +390,8 @@ export function EmployeesPage() {
                 {errors.department_id && <p className="mt-1 text-xs text-rose-600">{errors.department_id.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Designation *</label>
-                <select {...register('designation_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <label htmlFor="employeespage-field-5" className="block text-xs font-semibold text-slate-700">Designation *</label>
+                <select id="employeespage-field-5" {...register('designation_id')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="">Select designation...</option>
                   {filteredDesignations.map((des) => (
                     <option key={des.id} value={des.id}>{des.title}</option>
@@ -400,58 +400,58 @@ export function EmployeesPage() {
                 {errors.designation_id && <p className="mt-1 text-xs text-rose-600">{errors.designation_id.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Date of Joining *</label>
-                <input type="date" {...register('date_of_joining')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-6" className="block text-xs font-semibold text-slate-700">Date of Joining *</label>
+                <input id="employeespage-field-6" type="date" {...register('date_of_joining')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 {errors.date_of_joining && <p className="mt-1 text-xs text-rose-600">{errors.date_of_joining.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Employment Type</label>
-                <input {...register('employment_type')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-7" className="block text-xs font-semibold text-slate-700">Employment Type</label>
+                <input id="employeespage-field-7" {...register('employment_type')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Passport Number</label>
-                <input {...register('passport_number')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-8" className="block text-xs font-semibold text-slate-700">Passport Number</label>
+                <input id="employeespage-field-8" {...register('passport_number')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Passport Expiry</label>
-                <input type="date" {...register('passport_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-9" className="block text-xs font-semibold text-slate-700">Passport Expiry</label>
+                <input id="employeespage-field-9" type="date" {...register('passport_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Visa Type</label>
-                <input {...register('visa_type')} placeholder="e.g. Employment" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-10" className="block text-xs font-semibold text-slate-700">Visa Type</label>
+                <input id="employeespage-field-10" {...register('visa_type')} placeholder="e.g. Employment" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
-                <input type="date" {...register('visa_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-11" className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
+                <input id="employeespage-field-11" type="date" {...register('visa_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Emirates ID Number</label>
-                <input {...register('emirates_id_number')} placeholder="784-..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-12" className="block text-xs font-semibold text-slate-700">Emirates ID Number</label>
+                <input id="employeespage-field-12" {...register('emirates_id_number')} placeholder="784-..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
-                <input type="date" {...register('emirates_id_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-13" className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
+                <input id="employeespage-field-13" type="date" {...register('emirates_id_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Phone</label>
-                <input {...register('phone')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-14" className="block text-xs font-semibold text-slate-700">Phone</label>
+                <input id="employeespage-field-14" {...register('phone')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Email</label>
-                <input type="email" {...register('email')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-15" className="block text-xs font-semibold text-slate-700">Email</label>
+                <input id="employeespage-field-15" type="email" {...register('email')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
                 {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Bank Name</label>
-                <input {...register('bank_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-16" className="block text-xs font-semibold text-slate-700">Bank Name</label>
+                <input id="employeespage-field-16" {...register('bank_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">IBAN</label>
-                <input {...register('iban')} placeholder="AE..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-17" className="block text-xs font-semibold text-slate-700">IBAN</label>
+                <input id="employeespage-field-17" {...register('iban')} placeholder="AE..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700">Residential Address</label>
-                <textarea {...register('residential_address')} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-18" className="block text-xs font-semibold text-slate-700">Residential Address</label>
+                <textarea id="employeespage-field-18" {...register('residential_address')} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
 
               <div className="sm:col-span-2 flex justify-end gap-2 pt-3">
@@ -469,11 +469,11 @@ export function EmployeesPage() {
 
       {/* CSV Import Modal */}
       {showImport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-[#0C1744]">Import Employees (CSV)</h3>
-              <button type="button" onClick={() => setShowImport(false)} className="text-slate-400">
+              <button type="button" onClick={() => setShowImport(false)} className="text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -483,7 +483,7 @@ export function EmployeesPage() {
             <button
               type="button"
               onClick={downloadSampleCsv}
-              className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF6800] hover:underline cursor-pointer"
+              className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#B94800] hover:underline cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4" />
               Download CSV Template
