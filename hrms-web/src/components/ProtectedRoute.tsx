@@ -12,7 +12,7 @@ export function ProtectedRoute({ children, requiredPermissions }: ProtectedRoute
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8]">
+      <div className="min-h-svh flex items-center justify-center bg-[#F4F6FA]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#0C1744] border-t-[#FF6800]" />
           <p className="text-sm font-medium text-slate-600">Verifying session...</p>

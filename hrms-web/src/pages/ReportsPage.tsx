@@ -147,7 +147,7 @@ export function ReportsPage() {
           <div className="p-8 text-center text-sm text-rose-600">{extractErrorMessage(reportQuery.error, 'Report access denied.')}</div>
         ) : (
           <>
-            <div className="border-b border-slate-200 bg-[#F8F8F8] px-4 py-3 flex items-center justify-between">
+            <div className="border-b border-slate-200 bg-[#F4F6FA] px-4 py-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#0C1744]">{reportQuery.data?.title}</h3>
               <span className="text-xs text-slate-500 tabular-nums">{reportQuery.data?.count ?? 0} rows</span>
             </div>

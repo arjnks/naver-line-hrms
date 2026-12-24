@@ -142,7 +142,7 @@ export function ExpiryReportsPage() {
             {alertsQuery.data?.data.map((a) => (
               <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div>
-                  <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.status === 'unread' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+                  <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${a.status === 'unread' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
                     {a.threshold_days === 0 ? 'Expired' : `<= ${a.threshold_days}d`}
                   </span>
                   <strong className="text-[#0C1744]">{a.employee?.employee_code} - {a.employee?.full_name}</strong>
@@ -154,12 +154,12 @@ export function ExpiryReportsPage() {
                   <button
                     type="button"
                     onClick={() => ackMutation.mutate(a.id)}
-                    className="inline-flex items-center gap-1 rounded bg-[#0C1744] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded bg-[#0C1744] px-2.5 py-1 text-xs font-semibold text-white cursor-pointer"
                   >
                     <Check className="h-3 w-3" /> Acknowledge
                   </button>
                 ) : (
-                  <span className="text-[11px] text-slate-400">Acknowledged by {a.acknowledged_by?.name ?? 'User'}</span>
+                  <span className="text-xs text-slate-400">Acknowledged by {a.acknowledged_by?.name ?? 'User'}</span>
                 )}
               </div>
             ))}
@@ -219,7 +219,7 @@ export function ExpiryReportsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Emp ID</th>
                   <th className="px-4 py-3">Employee</th>
@@ -253,8 +253,12 @@ export function ExpiryReportsPage() {
                         }`}
                       >
                         {row.days_remaining < 0
-                          ? `Expired (${Math.abs(row.days_remaining)}d ago)`
-                          : `${row.days_remaining}d left`}
+                          ? `OVERDUE: Expired ${Math.abs(row.days_remaining)}d ago`
+                          : row.days_remaining <= 14
+                            ? `URGENT: Due in ${row.days_remaining}d`
+                            : row.days_remaining <= 30
+                              ? `DUE SOON: ${row.days_remaining}d left`
+                              : `Upcoming: ${row.days_remaining}d left`}
                       </span>
                     </td>
                   </tr>

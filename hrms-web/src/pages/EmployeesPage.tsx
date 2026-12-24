@@ -269,7 +269,7 @@ export function EmployeesPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Emp ID</th>
                   <th className="px-4 py-3">Full Name</th>
@@ -285,7 +285,7 @@ export function EmployeesPage() {
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0C1744] tabular-nums">
                       <div>{emp.employee_code}</div>
                       {emp.biometric_pin && (
-                        <div className="text-[11px] font-normal text-slate-500">PIN: {emp.biometric_pin}</div>
+                        <div className="text-xs font-normal text-slate-500">PIN: {emp.biometric_pin}</div>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -327,7 +327,7 @@ export function EmployeesPage() {
         )}
 
         {employeesQuery.data && employeesQuery.data.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F8F8F8] px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F4F6FA] px-4 py-3 text-xs text-slate-600">
             <span>
               Page {employeesQuery.data.current_page} of {employeesQuery.data.last_page} ({employeesQuery.data.total} total)
             </span>
@@ -358,7 +358,7 @@ export function EmployeesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-[#0C1744]">Add Employee Profile</h3>
+              <h3 className="text-base font-bold text-[#0C1744]">Add Employee Profile</h3>
               <button type="button" onClick={() => setShowCreate(false)} className="text-slate-400">
                 <X className="h-5 w-5" />
               </button>
@@ -472,7 +472,7 @@ export function EmployeesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-bold text-[#0C1744]">Import Employees (CSV)</h3>
+              <h3 className="text-base font-bold text-[#0C1744]">Import Employees (CSV)</h3>
               <button type="button" onClick={() => setShowImport(false)} className="text-slate-400">
                 <X className="h-5 w-5" />
               </button>

@@ -138,7 +138,7 @@ export function PerformancePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {cyclesQuery.data?.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+              <div key={c.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
                 <div>
                   <div className="font-bold text-[#0C1744]">{c.name}</div>
                   <div className="text-slate-500 tabular-nums">{c.period_start.slice(0, 10)} to {c.period_end.slice(0, 10)} | {c.appraisals_count ?? 0} appraisals</div>
@@ -156,7 +156,7 @@ export function PerformancePage() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+          <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Employee</th>
               <th className="px-4 py-3">Cycle</th>
@@ -244,7 +244,7 @@ export function PerformancePage() {
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Manager Review ({reviewTarget.employee?.full_name})</h3>
             {reviewTarget.self_comments && (
-              <div className="rounded bg-[#F8F8F8] border border-slate-200 p-3 text-xs text-slate-600">
+              <div className="rounded bg-[#F4F6FA] border border-slate-200 p-3 text-xs text-slate-600">
                 <strong>Self Review ({reviewTarget.self_rating}/5):</strong> {reviewTarget.self_comments}
               </div>
             )}

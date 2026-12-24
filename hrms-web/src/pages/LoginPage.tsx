@@ -43,14 +43,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-[#F8F8F8] px-4 py-10">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="min-h-svh flex flex-col justify-center items-center bg-eased-brand px-4 py-10">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-navy-tint">
         {/* Official Brand Header matched to #FF6800 to avoid seam/distortion */}
         <div className="bg-[#FF6800] px-6 py-5 flex justify-center">
           <img
             src="/brand/ngl_logo.jpg"
             alt="NAVER LINE - We bring you the World."
-            className="h-auto w-full max-w-[270px] object-contain"
+            decoding="async"
+            className="h-auto w-full max-w-[270px] object-contain bg-[#FF6800]"
           />
         </div>
 
@@ -83,7 +84,7 @@ export function LoginPage() {
                   type="text"
                   autoComplete="username"
                   placeholder="e.g. admin or hr.manager"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0C1744] focus:outline-none focus:ring-2 focus:ring-[#0C1744]/15"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0C1744] focus:ring-2 focus:ring-[#0C1744]/15"
                   {...register('login')}
                 />
               </div>
@@ -103,7 +104,7 @@ export function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="Enter your password"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0C1744] focus:outline-none focus:ring-2 focus:ring-[#0C1744]/15"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0C1744] focus:ring-2 focus:ring-[#0C1744]/15"
                   {...register('password')}
                 />
                 <button
@@ -123,7 +124,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-2 w-full rounded-lg bg-[#0C1744] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E2547] focus:outline-none focus:ring-2 focus:ring-[#FF6800] disabled:opacity-60 transition-colors cursor-pointer"
+              className="mt-2 w-full rounded-lg bg-[#0C1744] px-4 py-2.5 text-sm font-semibold text-white shadow-navy-tint hover:bg-[#1E2547] focus-visible:ring-2 focus-visible:ring-[#FF6800] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {isSubmitting ? 'Signing in...' : 'Sign In'}
             </button>

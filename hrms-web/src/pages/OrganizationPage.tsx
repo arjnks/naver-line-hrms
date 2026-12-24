@@ -155,7 +155,7 @@ export function OrganizationPage() {
 
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {dept.designations?.map((des) => (
-                    <span key={des.id} className="rounded-md border border-slate-200 bg-[#F8F8F8] px-2.5 py-1 text-xs text-slate-700">
+                    <span key={des.id} className="rounded-md border border-slate-200 bg-[#F4F6FA] px-2.5 py-1 text-xs text-slate-700">
                       {des.title}
                     </span>
                   ))}
@@ -181,7 +181,7 @@ export function OrganizationPage() {
       {showDeptModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
-            <h3 className="text-lg font-bold text-[#0C1744]">{editingDept ? 'Edit Department' : 'Add Department'}</h3>
+            <h3 className="text-base font-bold text-[#0C1744]">{editingDept ? 'Edit Department' : 'Add Department'}</h3>
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code (e.g. AIRFR)" className="w-full rounded-lg border border-slate-300 px-3 py-2 uppercase" />
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Department Name" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <input value={legacyCategory} onChange={(e) => setLegacyCategory(e.target.value)} placeholder="Legacy Mapping Note (Optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />

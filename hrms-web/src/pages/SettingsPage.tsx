@@ -3,6 +3,7 @@ import { Copy, Download, Edit3, HardDriveDownload, KeyRound, X } from 'lucide-re
 import { useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
+import { middleTruncate } from '../lib/format';
 import type { SystemSettingItem } from '../types/hrms';
 
 interface BackupStatus {
@@ -140,7 +141,7 @@ export function SettingsPage() {
                 <HardDriveDownload className="h-4 w-4 text-[#FF6800]" />
                 <h3 className="text-base font-bold text-[#0C1744]">Weekly Local Backup (Admin Only)</h3>
                 <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     backupStatusQuery.data?.is_overdue
                       ? 'bg-amber-50 text-amber-800 border border-amber-200'
                       : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -180,7 +181,7 @@ export function SettingsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+            <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
               <div className="text-slate-500">Last Downloaded</div>
               <div className="font-semibold text-[#0C1744] mt-0.5 tabular-nums">
                 {backupStatusQuery.data?.last_backup_at_utc
@@ -191,16 +192,16 @@ export function SettingsPage() {
                 {backupStatusQuery.data?.last_backup_by ? `By: ${backupStatusQuery.data.last_backup_by}` : 'Recommended: every 7 days'}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+            <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
               <div className="text-slate-500">Last Archive Size</div>
               <div className="font-semibold text-[#0C1744] mt-0.5 tabular-nums">
                 {formatBytes(backupStatusQuery.data?.last_backup_size_bytes ?? null)}
               </div>
-              <div className="text-slate-500 mt-0.5 font-mono truncate">
-                {backupStatusQuery.data?.last_backup_filename ?? '-'}
+              <div className="text-slate-500 mt-0.5 font-mono" title={backupStatusQuery.data?.last_backup_filename ?? undefined}>
+                {middleTruncate(backupStatusQuery.data?.last_backup_filename, 30)}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+            <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
               <div className="text-slate-500">Contents Included</div>
               <div className="font-semibold text-[#0C1744] mt-0.5 tabular-nums">
                 {backupStatusQuery.data?.last_backup_tables_count ?? 0} tables / {backupStatusQuery.data?.last_backup_documents_count ?? 0} document(s)
@@ -215,7 +216,7 @@ export function SettingsPage() {
                 Weekly Backup Token (shown once; paste into <code className="font-mono">ops/backup/backup-config.json</code>):
               </div>
               <div className="flex items-center gap-2">
-                <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-[11px] break-all text-slate-800">
+                <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-xs break-all text-slate-800">
                   {backupToken}
                 </code>
                 <button
@@ -244,7 +245,7 @@ export function SettingsPage() {
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-4 py-3">Group</th>
                 <th className="px-4 py-3">Setting Key</th>

@@ -154,7 +154,7 @@ export function IncentivesPage() {
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             {rulesQuery.data?.map((r) => (
-              <span key={r.id} className="rounded border border-slate-200 bg-[#F8F8F8] px-2.5 py-1">
+              <span key={r.id} className="rounded border border-slate-200 bg-[#F4F6FA] px-2.5 py-1">
                 <strong>{r.name}</strong> ({r.calculation_basis})
               </span>
             ))}
@@ -185,7 +185,7 @@ export function IncentivesPage() {
           {targetsQuery.data?.data.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+                <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-3 py-2">Employee</th>
                     <th className="px-3 py-2">Period</th>
@@ -231,7 +231,7 @@ export function IncentivesPage() {
           <div className="p-10 text-center text-sm text-slate-500">No sales incentive records calculated yet.</div>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+            <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Sales Staff</th>
                 <th className="px-4 py-3">Period</th>

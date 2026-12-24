@@ -441,7 +441,7 @@ export function PayrollPage() {
         <div className="space-y-4">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Status</th>
@@ -454,7 +454,7 @@ export function PayrollPage() {
                   <tr key={r.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold text-[#0C1744] tabular-nums">
                       <div>{r.period_year}-{String(r.period_month).padStart(2, '0')} ({r.run_type})</div>
-                      <div className="text-[11px] font-normal text-slate-500">Cutoff: {r.cutoff_date.slice(0, 10)}</div>
+                      <div className="text-xs font-normal text-slate-500">Cutoff: {r.cutoff_date.slice(0, 10)}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize">
@@ -528,7 +528,7 @@ export function PayrollPage() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+                  <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                     <tr>
                       <th className="px-3 py-2">Emp</th>
                       <th className="px-3 py-2">Paid Days</th>
@@ -590,7 +590,7 @@ export function PayrollPage() {
         <div className="space-y-4">
           {canOtManage && (
             <div className="space-y-3">
-              <div className="rounded-xl border border-slate-200 bg-[#F8F8F8] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-[#F4F6FA] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div>
                   <div className="font-semibold text-[#0C1744]">Sync Attendance Overtime</div>
                   <div className="text-slate-500">Pulls daily attendance overtime minutes into pending approval records (idempotent).</div>
@@ -633,7 +633,7 @@ export function PayrollPage() {
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Date</th>
@@ -682,7 +682,7 @@ export function PayrollPage() {
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Period</th>
@@ -739,7 +739,7 @@ export function PayrollPage() {
           )}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Period</th>
@@ -756,7 +756,7 @@ export function PayrollPage() {
                     <td className="px-4 py-3 font-medium text-[#0C1744]">{a.employee?.employee_code} - {a.employee?.full_name}</td>
                     <td className="px-4 py-3">{a.period_year}-{String(a.period_month).padStart(2, '0')}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.adjustment_type === 'earning' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.adjustment_type === 'earning' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                         {a.adjustment_type === 'earning' ? 'Earning' : 'Deduction'}
                       </span>
                     </td>
@@ -786,7 +786,7 @@ export function PayrollPage() {
       {tab === 'policies' && canViewSummary && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           {canPrepare && (
-            <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-slate-700 mb-1">Policy Name</label>
                 <input value={polName} onChange={(e) => setPolName(e.target.value)} placeholder="e.g. UAE Standard 30-Day" className="w-full rounded border border-slate-300 bg-white px-3 py-2" />
@@ -843,7 +843,7 @@ export function PayrollPage() {
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {policiesQuery.data?.map((p) => (
-              <div key={p.id} className="rounded border border-slate-200 bg-[#F8F8F8] p-3">
+              <div key={p.id} className="rounded border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="font-bold text-[#0C1744]">{p.name}</div>
                 <div className="text-slate-600 mt-1 tabular-nums">
                   Basis: {p.daily_rate_basis === 'calendar_days' ? 'Calendar Days' : `Fixed ${p.fixed_days_divisor}d`} | OT: {p.overtime_rate_multiplier}x ({p.overtime_base} / {p.overtime_monthly_hours}h)
@@ -868,7 +868,7 @@ export function PayrollPage() {
             </div>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Gross</th>
@@ -962,7 +962,7 @@ export function PayrollPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-[#F8F8F8] p-3 rounded-lg border border-slate-200 tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-[#F4F6FA] p-3 rounded-lg border border-slate-200 tabular-nums">
               <div><span className="text-slate-500 block">Paid Days</span><strong>{inspectRecord.record.paid_days ?? '-'}</strong></div>
               <div><span className="text-slate-500 block">Unpaid Leave</span><strong>{inspectRecord.record.unpaid_leave_days ?? '0.00'}d</strong></div>
               <div><span className="text-slate-500 block">Absent Days</span><strong>{inspectRecord.record.absent_days ?? '0.00'}d</strong></div>

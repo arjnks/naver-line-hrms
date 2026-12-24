@@ -42,7 +42,7 @@ export function AuditLogsPage() {
               setPage(1);
             }}
             placeholder="Filter by event (e.g. user., auth., setting.)"
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#0C1744] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#0C1744]"
           />
         </div>
       </div>
@@ -59,7 +59,7 @@ export function AuditLogsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Dubai Time</th>
                   <th className="px-4 py-3">Event</th>
@@ -112,13 +112,13 @@ export function AuditLogsPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                               <div>
                                 <p className="font-semibold text-slate-600 mb-1">Before (Old Values)</p>
-                                <pre className="rounded border border-slate-200 bg-white p-2.5 overflow-x-auto text-[11px] text-slate-700">
+                                <pre className="rounded border border-slate-200 bg-white p-2.5 overflow-x-auto text-xs text-slate-700">
                                   {JSON.stringify(log.old_values, null, 2)}
                                 </pre>
                               </div>
                               <div>
                                 <p className="font-semibold text-slate-600 mb-1">After (New Values)</p>
-                                <pre className="rounded border border-slate-200 bg-white p-2.5 overflow-x-auto text-[11px] text-slate-700">
+                                <pre className="rounded border border-slate-200 bg-white p-2.5 overflow-x-auto text-xs text-slate-700">
                                   {JSON.stringify(log.new_values, null, 2)}
                                 </pre>
                               </div>
@@ -135,7 +135,7 @@ export function AuditLogsPage() {
         )}
 
         {logsQuery.data && logsQuery.data.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F8F8F8] px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F4F6FA] px-4 py-3 text-xs text-slate-600">
             <span>
               Page {logsQuery.data.current_page} of {logsQuery.data.last_page}
             </span>

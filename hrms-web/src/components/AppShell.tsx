@@ -139,10 +139,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white border-r border-slate-200">
-      <div className="bg-[#F8F8F8] border-b border-slate-200 px-5 py-4 flex items-center justify-between">
+      <div className="bg-[#F4F6FA] border-b border-slate-200 px-5 py-4 flex items-center justify-between">
         <img
           src="/brand/logo_new.jpg"
           alt="NAVER LINE"
+          decoding="async"
           className="h-auto w-full max-w-[185px] object-contain"
         />
         <button
@@ -155,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </div>
 
-      <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+      <div className="px-4 py-3 bg-slate-50/70">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspace</p>
         <div className="mt-1 flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[#FF6800]" />
@@ -165,16 +166,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
+      <nav className="flex-1 space-y-1 p-3 overflow-y-auto overflow-x-hidden">
         {user?.employee?.id && (
           <NavLink
             to={`/employees/${user.employee.id}`}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+              `flex items-center gap-3 rounded-lg border -mx-1.5 px-4.5 py-2.5 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-[#FFF4EC] text-[#FF6800] border border-[#FFD8BF]'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-[#0C1744]'
+                  ? 'bg-[#FFF4EC] text-[#FF6800] border-[#FFD8BF]'
+                  : 'border-transparent text-slate-700 hover:bg-slate-100 hover:text-[#0C1744]'
               }`
             }
           >
@@ -191,10 +192,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               end={item.to === '/' || item.to === '/reports'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-lg border -mx-1.5 px-4.5 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#FFF4EC] text-[#FF6800] border border-[#FFD8BF]'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-[#0C1744]'
+                    ? 'bg-[#FFF4EC] text-[#FF6800] border-[#FFD8BF]'
+                    : 'border-transparent text-slate-700 hover:bg-slate-100 hover:text-[#0C1744]'
                 }`
               }
             >
@@ -223,13 +224,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8F8F8]">
+    <div className="min-h-svh flex bg-[#F4F6FA] overflow-x-clip">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">{sidebarContent}</aside>
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-svh">{sidebarContent}</aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden fade-group">
           <div
             className="fixed inset-0 bg-[#0C1744]/50"
             onClick={() => setMobileOpen(false)}

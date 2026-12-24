@@ -194,7 +194,7 @@ export function RecruitmentPage() {
             <div key={op.id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-2 text-xs">
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="font-mono text-[11px] font-semibold text-[#FF6800]">{op.code}</span>
+                  <span className="font-mono text-xs font-semibold text-[#FF6800]">{op.code}</span>
                   <h3 className="text-sm font-bold text-[#0C1744] flex items-center gap-1.5">
                     <Briefcase className="h-4 w-4 text-[#0C1744]" /> {op.title}
                   </h3>
@@ -230,7 +230,7 @@ export function RecruitmentPage() {
       {tab === 'candidates' && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+            <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Candidate</th>
                 <th className="px-4 py-3">Opening</th>

@@ -6,15 +6,106 @@
   --color-brand-orange: #FF6800;
   --color-brand-orange-hover: #E55D00;
   --color-brand-gold: #FFBC0B;
-  --color-brand-canvas: #F8F8F8;
+  --color-brand-canvas: #F4F6FA;
+  --color-status-success: #0F6B5B;
+  --color-status-warning: #B45309;
+  --color-status-danger: #B42318;
+  --color-status-info: #1E3A8A;
+  --shadow-navy: 0 14px 32px -12px rgba(12, 23, 68, 0.22);
+  --shadow-orange: 0 10px 24px -10px rgba(255, 104, 0, 0.35);
 }
 
-body {
-  font-family: Inter, 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
-  background-color: #F8F8F8;
-  color: #0F172A;
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    font-family: Inter, 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    background-color: #F4F6FA;
+    color: #0F172A;
+  }
+
+  button,
+  [role="button"] {
+    white-space: nowrap;
+  }
+
+  a,
+  p,
+  td,
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FF6800;
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  blockquote {
+    hanging-punctuation: first allow-end last;
+  }
+
+  img {
+    background-color: transparent;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.tabular-code {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.fade-group {
+  isolation: isolate;
+}
+
+/* Multi-stop cubic-eased gradient fades (eliminates hard linear cutoffs) */
+.bg-eased-brand {
+  background-color: #F4F6FA;
+  background-image:
+    radial-gradient(
+      ellipse 80% 55% at 50% -10%,
+      rgba(12, 23, 68, 0.1) 0%,
+      rgba(12, 23, 68, 0.068) 18%,
+      rgba(12, 23, 68, 0.04) 36%,
+      rgba(12, 23, 68, 0.018) 58%,
+      rgba(12, 23, 68, 0.005) 78%,
+      rgba(12, 23, 68, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 88% 105%,
+      rgba(255, 104, 0, 0.09) 0%,
+      rgba(255, 104, 0, 0.05) 28%,
+      rgba(255, 104, 0, 0.02) 55%,
+      rgba(255, 104, 0, 0) 100%
+    );
+}
+
+.shadow-navy-tint {
+  box-shadow: 0 14px 32px -12px rgba(12, 23, 68, 0.2);
+}
+
+.shadow-orange-tint {
+  box-shadow: 0 10px 24px -10px rgba(255, 104, 0, 0.34);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

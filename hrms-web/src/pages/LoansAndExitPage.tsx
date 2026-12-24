@@ -202,7 +202,7 @@ export function LoansAndExitPage() {
             <div className="p-10 text-center text-sm text-slate-500">No loan or advance requests found.</div>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee &amp; Type</th>
                   <th className="px-4 py-3">Amount (AED)</th>
@@ -279,13 +279,13 @@ export function LoansAndExitPage() {
                     <p className="text-xs font-semibold text-slate-500">Company Asset Clearances</p>
                     <div className="flex flex-wrap gap-2">
                       {r.asset_clearances.map((a) => (
-                        <div key={a.id} className="flex items-center gap-2 rounded border border-slate-200 bg-[#F8F8F8] px-2.5 py-1 text-xs">
+                        <div key={a.id} className="flex items-center gap-2 rounded border border-slate-200 bg-[#F4F6FA] px-2.5 py-1 text-xs">
                           <span>{a.asset_name} ({a.status})</span>
                           {(canPrepExit || canVerifyExit) && a.status === 'pending' && (
                             <button
                               type="button"
                               onClick={() => settlementActionMutation.mutate({ url: `/asset-clearances/${a.id}`, method: 'patch', body: { status: 'cleared' } })}
-                              className="rounded bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white"
+                              className="rounded bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white"
                             >
                               Mark Cleared
                             </button>
@@ -297,7 +297,7 @@ export function LoansAndExitPage() {
                 )}
 
                 {r.final_settlement && (
-                  <div className="rounded-lg bg-[#F8F8F8] border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                  <div className="rounded-lg bg-[#F4F6FA] border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
                     <div>
                       <strong>Settlement #{r.final_settlement.id}:</strong> Net AED {r.final_settlement.net_settlement_amount}
                       {' '}| Gratuity: {r.final_settlement.gratuity_amount} | Loan Clear: {r.final_settlement.loan_deduction_amount} ({r.final_settlement.status})
@@ -331,7 +331,7 @@ export function LoansAndExitPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {eosPoliciesQuery.data?.map((p) => (
-              <div key={p.id} className="rounded border border-slate-200 bg-[#F8F8F8] p-3">
+              <div key={p.id} className="rounded border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="font-bold text-[#0C1744]">{p.name}</div>
                 <div className="text-slate-600 mt-1 tabular-nums">
                   Min: {p.min_service_years}y | First {p.first_tier_years}y: {p.first_tier_days_per_year}d/yr | After: {p.subsequent_days_per_year}d/yr

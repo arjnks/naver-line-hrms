@@ -484,7 +484,7 @@ export function AttendancePage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                  <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">Date</th>
                       <th className="px-4 py-3">Employee</th>
@@ -553,7 +553,7 @@ export function AttendancePage() {
             <div className="p-10 text-center text-sm text-slate-500">No attendance correction requests found.</div>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee &amp; Date</th>
                   <th className="px-4 py-3">Original -&gt; Proposed</th>
@@ -618,7 +618,7 @@ export function AttendancePage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+                  <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3">Employee</th>
                       <th className="px-3 py-3">Present</th>
@@ -661,7 +661,7 @@ export function AttendancePage() {
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-bold text-[#0C1744]">ZKTeco BioTime 9.5 Live Relay (Dubai Office)</h3>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       syncLogsQuery.data?.relay?.agent_online
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -722,7 +722,7 @@ export function AttendancePage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+              <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="text-slate-500">Agent Host &amp; Last Heartbeat</div>
                 <div className="font-semibold text-[#0C1744] mt-0.5">
                   {syncLogsQuery.data?.relay?.agent_host ?? 'Not connected yet'}
@@ -733,7 +733,7 @@ export function AttendancePage() {
                     : 'Waiting for first poll'}
                 </div>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+              <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="text-slate-500">Last Completed Sync</div>
                 <div className="font-semibold text-[#0C1744] mt-0.5 tabular-nums">
                   {syncLogsQuery.data?.relay?.last_sync_at_utc
@@ -746,7 +746,7 @@ export function AttendancePage() {
                     : 'No summary yet'}
                 </div>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+              <div className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="text-slate-500">Registered Devices</div>
                 {syncLogsQuery.data?.devices?.length ? (
                   <div className="mt-0.5 space-y-0.5">
@@ -783,7 +783,7 @@ export function AttendancePage() {
                   {syncLogsQuery.data.unmapped_pins.map((item) => (
                     <span
                       key={item.biometric_pin}
-                      className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] text-amber-950"
+                      className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-xs text-amber-950"
                     >
                       PIN {item.biometric_pin} <span className="text-slate-500">({item.punch_count})</span>
                     </span>
@@ -801,7 +801,7 @@ export function AttendancePage() {
                   Relay Token (shown once; paste into <code className="font-mono">ops/biotime-relay/config.json</code> on the Dubai PC):
                 </div>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-[11px] break-all text-slate-800">
+                  <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-xs break-all text-slate-800">
                     {relayToken}
                   </code>
                   <button
@@ -842,7 +842,7 @@ export function AttendancePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {shiftsQuery.data.map((s) => (
-                  <div key={s.id} className="rounded-lg border border-slate-200 bg-[#F8F8F8] p-3">
+                  <div key={s.id} className="rounded-lg border border-slate-200 bg-[#F4F6FA] p-3">
                     <div className="font-bold text-[#0C1744]">{s.name}</div>
                     <div className="text-slate-600 mt-1 tabular-nums">
                       {s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)} {s.is_overnight ? '(Overnight)' : ''} | Grace: {s.grace_late_minutes}m
@@ -878,7 +878,7 @@ export function AttendancePage() {
             )}
             <div className="flex flex-wrap gap-2">
               {holidaysQuery.data?.map((h) => (
-                <span key={h.id} className="rounded-md border border-slate-200 bg-[#F8F8F8] px-2.5 py-1 text-xs">
+                <span key={h.id} className="rounded-md border border-slate-200 bg-[#F4F6FA] px-2.5 py-1 text-xs">
                   <strong>{h.holiday_date.slice(0, 10)}</strong>: {h.name}
                 </span>
               ))}

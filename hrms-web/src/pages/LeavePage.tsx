@@ -227,7 +227,7 @@ export function LeavePage() {
             <div className="p-10 text-center text-sm text-slate-500">No leave applications found.</div>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Type &amp; Dates</th>
@@ -312,7 +312,7 @@ export function LeavePage() {
           )}
           <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 font-semibold uppercase text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Leave Balances ({year})</th>
@@ -325,7 +325,7 @@ export function LeavePage() {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
                         {row.balances.map((b) => (
-                          <span key={b.leave_type_id} className="rounded border border-slate-200 bg-[#F8F8F8] px-2.5 py-1 tabular-nums">
+                          <span key={b.leave_type_id} className="rounded border border-slate-200 bg-[#F4F6FA] px-2.5 py-1 tabular-nums">
                             <strong>{b.name}:</strong> {b.remaining_days}d (Used {b.consumed_days}d)
                           </span>
                         ))}
@@ -374,7 +374,7 @@ export function LeavePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {policiesQuery.data?.map((p) => (
-              <div key={p.id} className="rounded border border-slate-200 bg-[#F8F8F8] p-3">
+              <div key={p.id} className="rounded border border-slate-200 bg-[#F4F6FA] p-3">
                 <div className="font-bold text-[#0C1744]">{p.leave_type?.name} ({p.employment_type})</div>
                 <div className="text-slate-600 mt-1 tabular-nums">Entitlement: {p.annual_entitlement_days}d | Accrual: {p.accrual_method}</div>
               </div>

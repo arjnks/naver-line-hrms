@@ -222,7 +222,7 @@ export function UsersPage() {
               setPage(1);
             }}
             placeholder="Search by username, name, or email..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#0C1744] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-[#0C1744]"
           />
         </div>
         <select
@@ -231,7 +231,7 @@ export function UsersPage() {
             setRoleFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0C1744] focus:outline-none"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#0C1744]"
         >
           <option value="">All Roles</option>
           {rolesQuery.data?.map((r) => (
@@ -255,7 +255,7 @@ export function UsersPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F8F8] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Username</th>
                   <th className="px-4 py-3">Name &amp; Email</th>
@@ -370,7 +370,7 @@ export function UsersPage() {
         )}
 
         {usersQuery.data && usersQuery.data.last_page > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F8F8F8] px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-slate-200 bg-[#F4F6FA] px-4 py-3 text-xs text-slate-600">
             <span>
               Page {usersQuery.data.current_page} of {usersQuery.data.last_page} ({usersQuery.data.total} total)
             </span>
@@ -391,7 +391,7 @@ export function UsersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-[#0C1744]">Create User / Employee Login</h3>
+              <h3 className="text-base font-bold text-[#0C1744]">Create User / Employee Login</h3>
               <button type="button" onClick={() => setShowCreate(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="h-5 w-5" />
               </button>
@@ -413,7 +413,7 @@ export function UsersPage() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   Selecting an employee pre-fills name, username, email, and Employee role.
                 </p>
               </div>
