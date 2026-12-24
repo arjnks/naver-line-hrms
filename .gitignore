@@ -31,3 +31,8 @@ Thumbs.db
 /ops/biotime-relay/config.json
 /ops/biotime-relay/*.log
 /ops/biotime-relay/state.json
+
+# Weekly local backup credentials, logs, and downloaded archives
+/ops/backup/backup-config.json
+/ops/backup/*.log
+/ops/backup/*.zip

@@ -4,6 +4,7 @@ use App\Domains\Attendance\Http\Controllers\AttendanceController;
 use App\Domains\Attendance\Http\Controllers\AttendanceCorrectionController;
 use App\Domains\Attendance\Http\Controllers\AttendancePolicyController;
 use App\Domains\Audit\Http\Controllers\AuditLogController;
+use App\Domains\Audit\Http\Controllers\BackupController;
 use App\Domains\Audit\Http\Controllers\SystemSettingController;
 use App\Domains\Dashboard\Http\Controllers\DashboardController;
 use App\Domains\Employees\Http\Controllers\EmployeeController;
@@ -209,5 +210,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit_logs.view');
         Route::get('/settings', [SystemSettingController::class, 'index'])->middleware('permission:settings.view,settings.manage');
         Route::put('/settings', [SystemSettingController::class, 'update'])->middleware('permission:settings.manage');
+
+        // Admin-Only Downloadable Weekly Backups
+        Route::get('/backup/status', [BackupController::class, 'status']);
+        Route::get('/backup/download', [BackupController::class, 'download']);
+        Route::post('/backup/token', [BackupController::class, 'issueToken']);
     });
 });

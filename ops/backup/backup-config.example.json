@@ -1,0 +1,6 @@
+{
+  "hrms_api_url": "https://naver-line-hrms-api.onrender.com/api/v1",
+  "hrms_backup_token": "PASTE_WEEKLY_BACKUP_TOKEN_FROM_SETTINGS_PAGE",
+  "backup_dir": "C:\\naver-line\\backups",
+  "retention_count": 8
+}
