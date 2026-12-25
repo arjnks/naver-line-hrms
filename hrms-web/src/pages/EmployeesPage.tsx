@@ -27,6 +27,8 @@ const createEmployeeSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email('Valid email required').or(z.literal('')).optional(),
   residential_address: z.string().optional(),
+  emergency_contact_name: z.string().optional(),
+  emergency_contact_phone: z.string().optional(),
   bank_name: z.string().optional(),
   iban: z.string().optional(),
 });
@@ -108,6 +110,8 @@ export function EmployeesPage() {
         visa_expiry: values.visa_expiry || null,
         emirates_id_expiry: values.emirates_id_expiry || null,
         email: values.email || null,
+        emergency_contact_name: values.emergency_contact_name || null,
+        emergency_contact_phone: values.emergency_contact_phone || null,
       };
       await api.post('/employees', payload);
     },
@@ -448,6 +452,14 @@ export function EmployeesPage() {
               <div>
                 <label htmlFor="employeespage-field-17" className="block text-xs font-semibold text-slate-700">IBAN</label>
                 <input id="employeespage-field-17" {...register('iban')} placeholder="AE..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="employeespage-field-ec-name" className="block text-xs font-semibold text-slate-700">Emergency Contact Name</label>
+                <input id="employeespage-field-ec-name" {...register('emergency_contact_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="employeespage-field-ec-phone" className="block text-xs font-semibold text-slate-700">Emergency Contact Number</label>
+                <input id="employeespage-field-ec-phone" {...register('emergency_contact_phone')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="employeespage-field-18" className="block text-xs font-semibold text-slate-700">Residential Address</label>

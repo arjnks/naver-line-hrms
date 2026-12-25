@@ -321,5 +321,37 @@ class EmployeeManagementTest extends TestCase
             'change_type' => 'hired',
             'effective_from' => '2024-05-15 00:00:00',
         ]);
+
+        // Residential address & emergency contact persist on create and update
+        $contactCreate = $this->postJson('/api/v1/employees', [
+            'employee_code' => 'NL-EC-1',
+            'full_name' => 'Amina Hassan',
+            'department_id' => $this->salesDept->id,
+            'designation_id' => $this->salesExec->id,
+            'date_of_joining' => '2026-02-01',
+            'residential_address' => 'Al Barsha 1, Dubai, UAE',
+            'emergency_contact_name' => 'Omar Hassan',
+            'emergency_contact_phone' => '+971501112233',
+        ])->assertCreated()
+            ->assertJsonPath('data.residential_address', 'Al Barsha 1, Dubai, UAE')
+            ->assertJsonPath('data.emergency_contact_name', 'Omar Hassan')
+            ->assertJsonPath('data.emergency_contact_phone', '+971501112233');
+
+        $contactEmpId = $contactCreate->json('data.id');
+        $this->patchJson("/api/v1/employees/{$contactEmpId}", [
+            'residential_address' => 'Business Bay, Dubai, UAE',
+            'emergency_contact_name' => 'Layla Hassan',
+            'emergency_contact_phone' => '+971509998877',
+        ])->assertOk()
+            ->assertJsonPath('data.residential_address', 'Business Bay, Dubai, UAE')
+            ->assertJsonPath('data.emergency_contact_name', 'Layla Hassan')
+            ->assertJsonPath('data.emergency_contact_phone', '+971509998877');
+
+        $this->assertDatabaseHas('employees', [
+            'id' => $contactEmpId,
+            'residential_address' => 'Business Bay, Dubai, UAE',
+            'emergency_contact_name' => 'Layla Hassan',
+            'emergency_contact_phone' => '+971509998877',
+        ]);
     }
 }

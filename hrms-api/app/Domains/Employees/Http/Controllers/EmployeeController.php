@@ -100,6 +100,8 @@ class EmployeeController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:150'],
             'residential_address' => ['nullable', 'string', 'max:1000'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:150'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:40'],
             'bank_name' => ['nullable', 'string', 'max:120'],
             'iban' => ['nullable', 'string', 'max:50'],
         ]);
@@ -152,6 +154,8 @@ class EmployeeController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:150'],
             'residential_address' => ['nullable', 'string', 'max:1000'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:150'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:40'],
             'bank_name' => ['nullable', 'string', 'max:120'],
             'iban' => ['nullable', 'string', 'max:50'],
             'effective_from' => ['nullable', 'date'],

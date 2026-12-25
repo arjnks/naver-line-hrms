@@ -76,6 +76,8 @@ export function EmployeeDetailPage() {
     phone: '',
     email: '',
     residential_address: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
     passport_number: '',
     passport_expiry: '',
     visa_type: '',
@@ -158,6 +160,8 @@ export function EmployeeDetailPage() {
         phone: editForm.phone || null,
         email: editForm.email || null,
         residential_address: editForm.residential_address || null,
+        emergency_contact_name: editForm.emergency_contact_name || null,
+        emergency_contact_phone: editForm.emergency_contact_phone || null,
         passport_number: editForm.passport_number || null,
         passport_expiry: editForm.passport_expiry || null,
         visa_type: editForm.visa_type || null,
@@ -405,6 +409,8 @@ export function EmployeeDetailPage() {
                   phone: emp.phone ?? '',
                   email: emp.email ?? '',
                   residential_address: emp.residential_address ?? '',
+                  emergency_contact_name: emp.emergency_contact_name ?? '',
+                  emergency_contact_phone: emp.emergency_contact_phone ?? '',
                   passport_number: emp.passport_number ?? '',
                   passport_expiry: emp.passport_expiry?.slice(0, 10) ?? '',
                   visa_type: emp.visa_type ?? '',
@@ -503,6 +509,7 @@ export function EmployeeDetailPage() {
             <div className="flex justify-between"><span className="text-slate-500">Phone</span><span className="font-medium tabular-nums">{emp.phone ?? '-'}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Email</span><span className="font-medium">{emp.email ?? '-'}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Address</span><span className="font-medium text-right max-w-xs">{emp.residential_address ?? '-'}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Emergency Contact</span><span className="font-medium text-right tabular-nums">{emp.emergency_contact_name || emp.emergency_contact_phone ? `${emp.emergency_contact_name ?? '-'}${emp.emergency_contact_phone ? ` (${emp.emergency_contact_phone})` : ''}` : '-'}</span></div>
             <div className="flex justify-between pt-2 border-t border-slate-100">
               <span className="text-slate-500">Portal Login</span>
               {emp.user ? (
@@ -1026,6 +1033,37 @@ export function EmployeeDetailPage() {
               <div>
                 <label htmlFor="employeedetailpage-field-17" className="block text-xs font-semibold text-slate-700">Email</label>
                 <input id="employeedetailpage-field-17" type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="employeedetailpage-field-address" className="block text-xs font-semibold text-slate-700">Residential Address</label>
+                <textarea
+                  id="employeedetailpage-field-address"
+                  rows={2}
+                  value={editForm.residential_address}
+                  onChange={(e) => setEditForm((p) => ({ ...p, residential_address: e.target.value }))}
+                  placeholder="Apartment, street, area, Dubai, UAE"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="employeedetailpage-field-ec-name" className="block text-xs font-semibold text-slate-700">Emergency Contact Name</label>
+                <input
+                  id="employeedetailpage-field-ec-name"
+                  value={editForm.emergency_contact_name}
+                  onChange={(e) => setEditForm((p) => ({ ...p, emergency_contact_name: e.target.value }))}
+                  placeholder="Full name"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="employeedetailpage-field-ec-phone" className="block text-xs font-semibold text-slate-700">Emergency Contact Number</label>
+                <input
+                  id="employeedetailpage-field-ec-phone"
+                  value={editForm.emergency_contact_phone}
+                  onChange={(e) => setEditForm((p) => ({ ...p, emergency_contact_phone: e.target.value }))}
+                  placeholder="e.g. +971 50 123 4567"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
               </div>
               <div>
                 <label htmlFor="employeedetailpage-field-18" className="block text-xs font-semibold text-slate-700">Passport Number</label>

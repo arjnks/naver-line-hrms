@@ -174,6 +174,8 @@ export interface EmployeeRecord {
   phone: string | null;
   email: string | null;
   residential_address: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
   bank_name: string | null;
   iban: string | null;
   department?: { id: number; code: string; name: string };

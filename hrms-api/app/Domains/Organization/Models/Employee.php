@@ -33,6 +33,8 @@ class Employee extends Model
         'phone',
         'email',
         'residential_address',
+        'emergency_contact_name',
+        'emergency_contact_phone',
         'bank_name',
         'iban',
     ];
