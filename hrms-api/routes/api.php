@@ -215,5 +215,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/backup/status', [BackupController::class, 'status']);
         Route::get('/backup/download', [BackupController::class, 'download']);
         Route::post('/backup/token', [BackupController::class, 'issueToken']);
+        Route::post('/backup/summarize', [BackupController::class, 'summarize']);
     });
 });

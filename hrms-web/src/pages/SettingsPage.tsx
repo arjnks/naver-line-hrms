@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, Edit3, HardDriveDownload, KeyRound } from 'lucide-react';
 import { useState } from 'react';
+import { BackupSummarizerCard } from '../components/BackupSummarizerCard';
 import {
   Badge,
   Button,
@@ -268,6 +269,8 @@ export function SettingsPage() {
           )}
         </Card>
       )}
+
+      {isAdmin && <BackupSummarizerCard />}
 
       <TableContainer label="System settings">
         {settingsQuery.isLoading ? (

@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\OrganizationSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -31,6 +32,7 @@ class BackupTest extends TestCase
             $this->getJson('/api/v1/backup/status')->assertForbidden();
             $this->get('/api/v1/backup/download', ['Accept' => 'application/json'])->assertForbidden();
             $this->postJson('/api/v1/backup/token')->assertForbidden();
+            $this->postJson('/api/v1/backup/summarize')->assertForbidden();
         }
     }
 
@@ -77,5 +79,39 @@ class BackupTest extends TestCase
             ->assertJsonPath('data.last_backup_documents_count', 1);
 
         $this->assertDatabaseHas('audit_logs', ['event_type' => 'backup.downloaded']);
+
+        // Admin can upload the backup ZIP to summarize what happened (read-only)
+        $uploadedZip = new UploadedFile($zipPath, 'test-backup.zip', 'application/zip', null, true);
+        $this->post('/api/v1/backup/summarize', ['file' => $uploadedZip], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.totals.documents', 1)
+            ->assertJsonPath('data.security.users_total', 1)
+            ->assertJsonStructure([
+                'data' => [
+                    'manifest',
+                    'totals',
+                    'employees',
+                    'attendance',
+                    'leave',
+                    'payroll',
+                    'loans_and_exit',
+                    'security' => ['top_events', 'recent_activity'],
+                    'documents',
+                    'table_comparison',
+                ],
+            ]);
+
+        $this->assertDatabaseHas('audit_logs', ['event_type' => 'backup.inspected']);
+
+        // Non-HRMS ZIP fails cleanly with 422
+        $badZipPath = tempnam(sys_get_temp_dir(), 'bad_zip_').'.zip';
+        $badZip = new ZipArchive();
+        $badZip->open($badZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $badZip->addFromString('hello.txt', 'not a backup');
+        $badZip->close();
+        $badUpload = new UploadedFile($badZipPath, 'random.zip', 'application/zip', null, true);
+        $this->post('/api/v1/backup/summarize', ['file' => $badUpload], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+        @unlink($badZipPath);
     }
 }

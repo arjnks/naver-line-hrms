@@ -54,4 +54,19 @@ class BackupController extends Controller
             ],
         ]);
     }
+
+    public function summarize(Request $request): JsonResponse
+    {
+        if (! $request->user()?->isRole(Role::ADMIN)) {
+            return response()->json(['message' => 'Only Admin can inspect system backups.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:zip', 'max:51200'],
+        ]);
+
+        $summary = $this->backupService->summarizeZipArchive($request->file('file'), $request->user());
+
+        return response()->json(['data' => $summary]);
+    }
 }
