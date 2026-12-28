@@ -136,8 +136,12 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employee $employee): JsonResponse
     {
+        if ($request->has('employee_code') && is_string($request->input('employee_code'))) {
+            $request->merge(['employee_code' => trim($request->input('employee_code'))]);
+        }
+
         $validated = $request->validate([
-            'employee_code' => ['sometimes', 'string', 'max:40', Rule::unique('employees', 'employee_code')->ignore($employee->id)],
+            'employee_code' => ['sometimes', 'required', 'string', 'max:40', $this->uniqueEmployeeCodeRule($employee->id)],
             'biometric_pin' => ['nullable', 'string', 'max:40', $this->uniqueBiometricPinRule($employee->id)],
             'full_name' => ['sometimes', 'string', 'max:150'],
             'department_id' => ['sometimes', 'integer', 'exists:departments,id'],
@@ -229,6 +233,25 @@ class EmployeeController extends Controller
         }
 
         return $user->hasPermission('employees.view_own') && $user->employee_id === $employee->id;
+    }
+
+    private function uniqueEmployeeCodeRule(?int $ignoreId = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($ignoreId): void {
+            $code = trim((string) ($value ?? ''));
+            if ($code === '') {
+                return;
+            }
+
+            $existing = Employee::query()
+                ->where('employee_code', $code)
+                ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->first(['id', 'employee_code', 'full_name']);
+
+            if ($existing) {
+                $fail("Employee ID '{$code}' is already assigned to {$existing->full_name}.");
+            }
+        };
     }
 
     private function uniqueBiometricPinRule(?int $ignoreId = null): \Closure

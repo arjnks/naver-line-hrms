@@ -66,6 +66,7 @@ export function EmployeeDetailPage() {
 
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({
+    employee_code: '',
     full_name: '',
     department_id: '',
     designation_id: '',
@@ -150,6 +151,7 @@ export function EmployeeDetailPage() {
   const editMutation = useMutation({
     mutationFn: async () => {
       await api.patch(`/employees/${employeeId}`, {
+        employee_code: editForm.employee_code.trim(),
         full_name: editForm.full_name,
         department_id: Number(editForm.department_id),
         designation_id: Number(editForm.designation_id),
@@ -398,7 +400,9 @@ export function EmployeeDetailPage() {
             <button
               type="button"
               onClick={() => {
+                setActionError(null);
                 setEditForm({
+                  employee_code: emp.employee_code,
                   full_name: emp.full_name,
                   department_id: String(emp.department_id),
                   designation_id: String(emp.designation_id),
@@ -971,8 +975,23 @@ export function EmployeeDetailPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {actionError && (
+              <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {actionError}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div className="sm:col-span-2">
+              <div>
+                <label htmlFor="employeedetailpage-field-emp-code" className="block text-xs font-semibold text-slate-700">Employee ID / Number *</label>
+                <input
+                  id="employeedetailpage-field-emp-code"
+                  value={editForm.employee_code}
+                  onChange={(e) => setEditForm((p) => ({ ...p, employee_code: e.target.value }))}
+                  placeholder="e.g. NL-001"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+                />
+              </div>
+              <div>
                 <label htmlFor="employeedetailpage-field-10" className="block text-xs font-semibold text-slate-700">Full Name *</label>
                 <input id="employeedetailpage-field-10" value={editForm.full_name} onChange={(e) => setEditForm((p) => ({ ...p, full_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
@@ -1108,7 +1127,7 @@ export function EmployeeDetailPage() {
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setShowEditModal(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-              <button type="button" disabled={!editForm.full_name.trim() || editMutation.isPending} onClick={() => editMutation.mutate()} className="rounded-lg bg-[#0C1744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={!editForm.employee_code.trim() || !editForm.full_name.trim() || editMutation.isPending} onClick={() => editMutation.mutate()} className="rounded-lg bg-[#0C1744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 {editMutation.isPending ? 'Saving...' : 'Save Changes'}
               </button>
             </div>

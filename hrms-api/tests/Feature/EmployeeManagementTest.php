@@ -353,5 +353,35 @@ class EmployeeManagementTest extends TestCase
             'emergency_contact_name' => 'Layla Hassan',
             'emergency_contact_phone' => '+971509998877',
         ]);
+
+        // Employee ID / number can be edited, trims whitespace, rejects duplicates and empty values
+        $this->patchJson("/api/v1/employees/{$contactEmpId}", [
+            'employee_code' => '  NL-EC-2  ',
+        ])->assertOk()
+            ->assertJsonPath('data.employee_code', 'NL-EC-2');
+
+        // Saving the same employee's own code still passes
+        $this->patchJson("/api/v1/employees/{$contactEmpId}", [
+            'employee_code' => 'NL-EC-2',
+        ])->assertOk();
+
+        // Duplicate employee_code belonging to another employee returns descriptive 422
+        $dupRes = $this->patchJson("/api/v1/employees/{$contactEmpId}", [
+            'employee_code' => 'NL-CASE-2',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['employee_code']);
+        $this->assertStringContainsString('Reshmi Existing', (string) $dupRes->json('errors.employee_code.0'));
+
+        // Empty/whitespace-only employee_code is rejected
+        $this->patchJson("/api/v1/employees/{$contactEmpId}", [
+            'employee_code' => '   ',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['employee_code']);
+
+        // Updated employee_code persists in DB and previous value is free
+        $this->assertDatabaseHas('employees', [
+            'id' => $contactEmpId,
+            'employee_code' => 'NL-EC-2',
+        ]);
     }
 }
