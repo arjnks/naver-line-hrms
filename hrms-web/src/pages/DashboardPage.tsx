@@ -16,7 +16,7 @@ import { api, extractErrorMessage } from '../lib/api';
 import type { DashboardSummary } from '../types/hrms';
 
 export function DashboardPage() {
-  const { user, hasPermission } = useAuth();
+  const { user, branch, currency, timezone, hasPermission } = useAuth();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard-summary'],
@@ -76,7 +76,7 @@ export function DashboardPage() {
         <div className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-default)] bg-white px-3.5 py-2 text-xs text-[var(--color-text-secondary)] tabular-nums shrink-0">
           <Clock className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
           <span>
-            Dubai Time: <strong className="text-[var(--color-text-primary)]">{data?.dubai_time}</strong> ({data?.timezone})
+            {branch.shortLabel} Time: <strong className="text-[var(--color-text-primary)]">{data?.dubai_time}</strong> ({data?.timezone ?? timezone})
           </span>
         </div>
       </div>
@@ -181,7 +181,7 @@ export function DashboardPage() {
               <Wallet className="h-4 w-4 text-[var(--color-brand-navy)]" aria-hidden="true" />
             </div>
             <p className="mt-3 text-2xl font-bold text-[var(--color-text-primary)] tabular-nums">
-              AED {data.financial.monthly_payroll_expense ?? '0.00'}
+              {data.financial.currency ?? currency} {data.financial.monthly_payroll_expense ?? '0.00'}
             </p>
             <div className="mt-2">
               <Badge
@@ -267,7 +267,7 @@ export function DashboardPage() {
             </div>
           ) : (
             <p className="text-xs text-[var(--color-text-secondary)]">
-              Synced biometric punches appear automatically during Dubai office hours.
+              Synced biometric punches appear automatically during {branch.shortLabel} office hours.
             </p>
           )}
         </Card>

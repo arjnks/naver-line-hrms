@@ -1,20 +1,31 @@
 import axios from 'axios';
+import { getActiveBranchId, getBranchConfig, isBranchCrossOrigin, type BranchId } from './branch';
 
-const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
 const TOKEN_STORAGE_KEY = 'hrms_auth_token';
 
-export const IS_CROSS_ORIGIN =
-  Boolean(API_ORIGIN) && typeof window !== 'undefined' && API_ORIGIN !== window.location.origin;
+function resolveBaseUrl(branchId: BranchId): string {
+  const origin = getBranchConfig(branchId).apiOrigin;
+  return `${origin}/api/v1`;
+}
+
+export const IS_CROSS_ORIGIN = isBranchCrossOrigin();
 
 export const api = axios.create({
-  baseURL: `${API_ORIGIN}/api/v1`,
-  withCredentials: !IS_CROSS_ORIGIN,
-  withXSRFToken: !IS_CROSS_ORIGIN,
+  baseURL: resolveBaseUrl(getActiveBranchId()),
+  withCredentials: !isBranchCrossOrigin(),
+  withXSRFToken: !isBranchCrossOrigin(),
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
   },
 });
+
+export function syncApiToBranch(branchId: BranchId): void {
+  const crossOrigin = isBranchCrossOrigin(branchId);
+  api.defaults.baseURL = resolveBaseUrl(branchId);
+  api.defaults.withCredentials = !crossOrigin;
+  api.defaults.withXSRFToken = !crossOrigin;
+}
 
 if (typeof window !== 'undefined') {
   const savedToken = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
@@ -62,11 +73,12 @@ api.interceptors.response.use(
   },
 );
 
-export async function ensureCsrfCookie(): Promise<void> {
-  if (IS_CROSS_ORIGIN) {
+export async function ensureCsrfCookie(branchId: BranchId = getActiveBranchId()): Promise<void> {
+  if (isBranchCrossOrigin(branchId)) {
     return;
   }
-  await axios.get(`${API_ORIGIN}/sanctum/csrf-cookie`, {
+  const origin = getBranchConfig(branchId).apiOrigin;
+  await axios.get(`${origin}/sanctum/csrf-cookie`, {
     withCredentials: true,
     withXSRFToken: true,
   });

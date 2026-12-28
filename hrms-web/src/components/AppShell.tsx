@@ -154,7 +154,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, appConfig, logout, hasPermission } = useAuth();
+  const { user, appConfig, branch, currency, timezone, logout, hasPermission } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -316,12 +316,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 HR &amp; Payroll Management System
               </h1>
               <p className="text-xs text-[var(--color-text-secondary)] truncate tabular-nums">
-                Dubai Operations &middot; {appConfig?.timezone ?? 'Asia/Dubai'} ({appConfig?.currency ?? 'AED'})
+                {appConfig?.branch_name ?? branch.label} &middot; {timezone} ({currency})
               </p>
             </div>
           </div>
 
           <div className="hidden sm:flex items-center gap-2 shrink-0">
+            <Badge variant={branch.id === 'palakkad' ? 'warning' : 'info'}>{branch.shortLabel}</Badge>
             <Badge variant="neutral">{user?.role?.label ?? 'Workspace'}</Badge>
           </div>
         </header>

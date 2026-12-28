@@ -6,6 +6,10 @@ return [
         'tagline' => env('HRMS_COMPANY_TAGLINE', 'We bring you the World.'),
     ],
 
+    'branch_name' => env('HRMS_BRANCH_NAME', 'Dubai Operations'),
+
+    'region' => env('HRMS_REGION', 'uae'),
+
     'timezone' => env('HRMS_BUSINESS_TIMEZONE', 'Asia/Dubai'),
 
     'currency' => env('HRMS_CURRENCY', 'AED'),

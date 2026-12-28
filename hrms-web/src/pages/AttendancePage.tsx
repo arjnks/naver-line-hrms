@@ -27,7 +27,7 @@ function formatMinutes(mins: number): string {
 }
 
 export function AttendancePage() {
-  const { hasPermission } = useAuth();
+  const { branch, timezone, hasPermission } = useAuth();
   const canManage = hasPermission('attendance.manage');
   const canApprove = hasPermission('attendance.correct_approve');
   const canViewSync = hasPermission('biotime.view');
@@ -195,8 +195,8 @@ export function AttendancePage() {
       setErrorMsg(null);
       setActionMsg(
         relay.agent_online
-          ? 'BioTime refresh queued. Dubai office relay picks up requests within 30 seconds.'
-          : 'BioTime refresh queued, but the Dubai office relay agent appears offline. It will run automatically when the Dubai PC is online.',
+          ? `BioTime refresh queued. ${branch.shortLabel} office relay picks up requests within 30 seconds.`
+          : `BioTime refresh queued, but the ${branch.shortLabel} office relay agent appears offline. It will run automatically when the ${branch.shortLabel} PC is online.`,
       );
     },
     onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to queue BioTime refresh.')),
@@ -208,7 +208,7 @@ export function AttendancePage() {
       setRelayToken(res.token);
       setCopiedRelayToken(false);
       setErrorMsg(null);
-      setActionMsg('New BioTime relay token issued. Copy it into config.json on the Dubai PC.');
+      setActionMsg(`New BioTime relay token issued. Copy it into config.json on the ${branch.shortLabel} PC.`);
     },
     onError: (err) => setErrorMsg(extractErrorMessage(err, 'Failed to issue relay token.')),
   });
@@ -369,7 +369,7 @@ export function AttendancePage() {
         <div>
           <h2 className="text-xl font-bold text-[#0C1744]">Attendance &amp; Shifts</h2>
           <p className="text-sm text-slate-500">
-            Dubai local time (Asia/Dubai). Manual entries, audited corrections, configurable shifts, and CSV punch fallback.
+            {branch.shortLabel} local time ({timezone}). Manual entries, audited corrections, configurable shifts, and CSV punch fallback.
           </p>
         </div>
         {canManage && (
@@ -381,7 +381,7 @@ export function AttendancePage() {
               }
               onClick={() => requestSyncMutation.mutate(undefined)}
               className="inline-flex items-center gap-2 rounded-lg border border-[#0C1744] bg-white px-3.5 py-2 text-sm font-semibold text-[#0C1744] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
-              title="Trigger BioTime 9.5 punch sync from Dubai office PC"
+              title={`Trigger BioTime 9.5 punch sync from ${branch.shortLabel} office PC`}
             >
               <RefreshCw
                 className={`h-4 w-4 ${
@@ -488,7 +488,7 @@ export function AttendancePage() {
                     <tr>
                       <th className="px-4 py-3">Date</th>
                       <th className="px-4 py-3">Employee</th>
-                      <th className="px-4 py-3">In / Out (Dubai)</th>
+                      <th className="px-4 py-3">In / Out ({branch.shortLabel})</th>
                       <th className="px-4 py-3">Worked / Late / OT</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3 text-right">Actions</th>
@@ -659,7 +659,7 @@ export function AttendancePage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-[#0C1744]">ZKTeco BioTime 9.5 Live Relay (Dubai Office)</h3>
+                  <h3 className="text-base font-bold text-[#0C1744]">ZKTeco BioTime 9.5 Live Relay ({branch.shortLabel} Office)</h3>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       syncLogsQuery.data?.relay?.agent_online
@@ -672,11 +672,11 @@ export function AttendancePage() {
                         syncLogsQuery.data?.relay?.agent_online ? 'bg-emerald-500' : 'bg-amber-500'
                       }`}
                     />
-                    {syncLogsQuery.data?.relay?.agent_online ? 'Dubai Agent Online' : 'Dubai Agent Offline'}
+                    {syncLogsQuery.data?.relay?.agent_online ? `${branch.shortLabel} Agent Online` : `${branch.shortLabel} Agent Offline`}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Auto-syncs every 10 minutes during office hours (since {syncLogsQuery.data?.relay?.default_since_date ?? '2026-12-01'}) via outbound HTTPS from the Dubai PC without exposing BioTime publicly.
+                  Auto-syncs every 10 minutes during office hours (since {syncLogsQuery.data?.relay?.default_since_date ?? '2026-12-01'}) via outbound HTTPS from the {branch.shortLabel} PC without exposing BioTime publicly.
                 </p>
               </div>
               {canManage && (
@@ -798,7 +798,7 @@ export function AttendancePage() {
             {relayToken && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2">
                 <div className="font-bold text-emerald-900">
-                  Relay Token (shown once; paste into <code className="font-mono">ops/biotime-relay/config.json</code> on the Dubai PC):
+                  Relay Token (shown once; paste into <code className="font-mono">ops/biotime-relay/config.json</code> on the {branch.shortLabel} PC):
                 </div>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-xs break-all text-slate-800">
@@ -935,11 +935,11 @@ export function AttendancePage() {
             <input type="date" value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor="attendancepage-field-1" className="text-xs text-slate-500">Check-In (Dubai)</label>
+                <label htmlFor="attendancepage-field-1" className="text-xs text-slate-500">Check-In ({branch.shortLabel})</label>
                 <input id="attendancepage-field-1" type="time" value={manualIn} onChange={(e) => setManualIn(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="attendancepage-field-2" className="text-xs text-slate-500">Check-Out (Dubai)</label>
+                <label htmlFor="attendancepage-field-2" className="text-xs text-slate-500">Check-Out ({branch.shortLabel})</label>
                 <input id="attendancepage-field-2" type="time" value={manualOut} onChange={(e) => setManualOut(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
             </div>

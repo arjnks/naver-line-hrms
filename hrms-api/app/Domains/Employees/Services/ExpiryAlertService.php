@@ -181,7 +181,8 @@ class ExpiryAlertService
                     $createdAlerts
                 );
 
-                $body = "NAVER LINE HRMS Automated Document Expiry Alerts ({$report['as_of_dubai_date']} Asia/Dubai):\n\n".implode("\n", $lines);
+                $tz = config('hrms.timezone', 'Asia/Dubai');
+                $body = "NAVER LINE HRMS Automated Document Expiry Alerts ({$report['as_of_dubai_date']} {$tz}):\n\n".implode("\n", $lines);
 
                 try {
                     Mail::raw($body, function ($message) use ($recipients) {

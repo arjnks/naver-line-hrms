@@ -275,8 +275,10 @@ class ReportService
             ])
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => sprintf('Monthly Payroll Summary (%04d-%02d) - AED', $year, $month),
+            'title' => sprintf('Monthly Payroll Summary (%04d-%02d) - %s', $year, $month, $currency),
             'permission' => 'reports.financial',
             'columns' => ['Emp ID', 'Name', 'Department', 'Basic', 'Allowances', 'OT', 'Bonus', 'Incentive', 'Deductions', 'Net Salary'],
             'rows' => $rows,
@@ -304,8 +306,10 @@ class ReportService
             ])
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => 'Loan and Salary Advance Report (AED)',
+            'title' => "Loan and Salary Advance Report ({$currency})",
             'permission' => 'reports.financial',
             'columns' => ['Emp ID', 'Name', 'Department', 'Type', 'Requested', 'Approved', 'Months', 'Outstanding', 'Status'],
             'rows' => $rows,
@@ -332,8 +336,10 @@ class ReportService
             ])
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => 'Salary Increment & Revision Report (AED)',
+            'title' => "Salary Increment & Revision Report ({$currency})",
             'permission' => 'reports.financial',
             'columns' => ['Emp ID', 'Name', 'Department', 'Effective From', 'Basic', 'Gross', 'Status', 'Reason'],
             'rows' => $rows,
@@ -361,8 +367,10 @@ class ReportService
             ])
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => 'End-of-Service & Final Settlement Report (AED)',
+            'title' => "End-of-Service & Final Settlement Report ({$currency})",
             'permission' => 'reports.financial',
             'columns' => ['Emp ID', 'Name', 'Department', 'LWD', 'Service Yrs', 'Gratuity', 'Leave Encash', 'Loan Clear', 'Net Settlement', 'Status'],
             'rows' => $rows,
@@ -388,8 +396,10 @@ class ReportService
             ->values()
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => sprintf('Department-Wise Salary Cost Report (%04d-%02d) - AED', $year, $month),
+            'title' => sprintf('Department-Wise Salary Cost Report (%04d-%02d) - %s', $year, $month, $currency),
             'permission' => 'reports.financial',
             'columns' => ['Department', 'Headcount', 'Basic', 'Allowances', 'OT', 'Bonus & Incentives', 'Deductions', 'Net Cost'],
             'rows' => $rows,
@@ -414,8 +424,10 @@ class ReportService
             ])
             ->all();
 
+        $currency = config('hrms.currency', 'AED');
+
         return [
-            'title' => "Annual Payroll Summary ({$year}) - AED",
+            'title' => "Annual Payroll Summary ({$year}) - {$currency}",
             'permission' => 'reports.financial',
             'columns' => ['Period', 'Type', 'Employees', 'Total Gross', 'Total Earnings', 'Total Deductions', 'Total Net', 'Status'],
             'rows' => $rows,

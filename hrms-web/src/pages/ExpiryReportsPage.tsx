@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, Check, Download, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
+import { getRegionLabels } from '../lib/branch';
 import type { DepartmentItem, DocumentExpiryAlertItem, ExpiryReportRow } from '../types/hrms';
 
 export function ExpiryReportsPage() {
+  const { branch, timezone, region } = useAuth();
+  const labels = getRegionLabels(region);
   const [type, setType] = useState('all');
   const [daysAhead, setDaysAhead] = useState('90');
   const [departmentId, setDepartmentId] = useState('');
@@ -86,7 +90,7 @@ export function ExpiryReportsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `naver-line-expiry-report-${reportQuery.data?.as_of_dubai_date ?? 'dubai'}.csv`;
+    a.download = `naver-line-expiry-report-${reportQuery.data?.as_of_dubai_date ?? branch.id}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -97,7 +101,7 @@ export function ExpiryReportsPage() {
         <div>
           <h2 className="text-xl font-bold text-[#0C1744]">Passport, Visa &amp; Document Expiry Report</h2>
           <p className="text-sm text-slate-500">
-            Evaluated against Dubai business date ({reportQuery.data?.as_of_dubai_date ?? 'Asia/Dubai'}).
+            Evaluated against {branch.shortLabel} business date ({reportQuery.data?.as_of_dubai_date ?? timezone}).
           </p>
         </div>
 
@@ -136,7 +140,7 @@ export function ExpiryReportsPage() {
               <BellRing className="h-4 w-4 text-[#B94800]" />
               <span>Automated Expiry Alerts ({alertsQuery.data?.unread_count ?? 0} Unread)</span>
             </div>
-            <span className="text-xs text-slate-500">Scheduled daily at 08:00 Asia/Dubai</span>
+            <span className="text-xs text-slate-500">Scheduled daily at 08:00 {timezone}</span>
           </div>
           <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto text-xs">
             {alertsQuery.data?.data.map((a) => (
@@ -176,7 +180,7 @@ export function ExpiryReportsPage() {
           <option value="all">All Categories</option>
           <option value="passport">Passport</option>
           <option value="visa">Visa</option>
-          <option value="emirates_id">Emirates ID</option>
+          <option value="emirates_id">{labels.idDocLabel}</option>
           <option value="document">Vault Documents</option>
         </select>
 

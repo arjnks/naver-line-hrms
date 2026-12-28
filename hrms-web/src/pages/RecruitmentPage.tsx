@@ -14,7 +14,7 @@ import type {
 const STAGES: Array<JobCandidateItem['stage']> = ['applied', 'screening', 'interview', 'offer', 'hired', 'rejected'];
 
 export function RecruitmentPage() {
-  const { hasPermission } = useAuth();
+  const { currency, hasPermission } = useAuth();
   const canManage = hasPermission('recruitment.manage');
   const queryClient = useQueryClient();
 
@@ -234,7 +234,7 @@ export function RecruitmentPage() {
               <tr>
                 <th className="px-4 py-3">Candidate</th>
                 <th className="px-4 py-3">Opening</th>
-                <th className="px-4 py-3">Expected AED</th>
+                <th className="px-4 py-3">Expected {currency}</th>
                 <th className="px-4 py-3">Stage</th>
                 {canManage && <th className="px-4 py-3 text-right">Onboarding</th>}
               </tr>
@@ -247,7 +247,7 @@ export function RecruitmentPage() {
                     <div className="text-slate-500">{c.email ?? '-'} | {c.phone ?? '-'}</div>
                   </td>
                   <td className="px-4 py-3">{c.opening?.code} - {c.opening?.title}</td>
-                  <td className="px-4 py-3 tabular-nums">{c.expected_salary_aed ? `AED ${c.expected_salary_aed}` : '-'}</td>
+                  <td className="px-4 py-3 tabular-nums">{c.expected_salary_aed ? `${currency} ${c.expected_salary_aed}` : '-'}</td>
                   <td className="px-4 py-3">
                     {canManage && !c.hired_employee_id ? (
                       <select
@@ -321,7 +321,7 @@ export function RecruitmentPage() {
             <input value={candName} onChange={(e) => setCandName(e.target.value)} placeholder="Full Name" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <input value={candEmail} onChange={(e) => setCandEmail(e.target.value)} placeholder="Email" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <input value={candPhone} onChange={(e) => setCandPhone(e.target.value)} placeholder="Phone" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
-            <input type="number" value={candSalary} onChange={(e) => setCandSalary(e.target.value)} placeholder="Expected Salary (AED)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <input type="number" value={candSalary} onChange={(e) => setCandSalary(e.target.value)} placeholder={`Expected Salary (${currency})`} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <textarea rows={2} value={candNotes} onChange={(e) => setCandNotes(e.target.value)} placeholder="Notes" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCandModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>

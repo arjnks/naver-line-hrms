@@ -26,12 +26,12 @@
                     <strong style="font-size:14px; color:#FF6800;">{{ $legalName ?? 'NAVER LINE' }}</strong>
                 @endif
                 <div style="font-size:7px; color:#64748B; margin-top:2px;">
-                    {{ $legalName ?? 'NAVER LINE' }} | {{ $companyAddress ?? 'Dubai, UAE' }}@if(!empty($companyTrn)) | TRN: {{ $companyTrn }}@endif
+                    {{ $legalName ?? 'NAVER LINE' }} | {{ $companyAddress ?? config('hrms.branch_name', 'Dubai, UAE') }}@if(!empty($companyTrn)) | TRN: {{ $companyTrn }}@endif
                 </div>
             </td>
             <td>
                 <div class="title">{{ $title }}</div>
-                <div class="subtitle">Generated: {{ $generatedDubai }} (Asia/Dubai) | Rows: {{ count($rows) }}</div>
+                <div class="subtitle">Generated: {{ $generatedDubai }} ({{ config('hrms.timezone', 'Asia/Dubai') }}) | Rows: {{ count($rows) }}</div>
             </td>
         </tr>
     </table>

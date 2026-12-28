@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Breadcrumbs, ConfirmDialog } from '../components/ui';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
+import { getRegionLabels } from '../lib/branch';
 import { middleTruncate } from '../lib/format';
 import type {
   DepartmentItem,
@@ -21,7 +22,8 @@ type TabKey = 'profile' | 'history' | 'documents' | 'compensation';
 export function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const employeeId = Number(id);
-  const { user, hasPermission } = useAuth();
+  const { user, currency, region, hasPermission } = useAuth();
+  const labels = getRegionLabels(region);
   const queryClient = useQueryClient();
 
   const isAdmin = user?.role?.name === 'admin';
@@ -532,9 +534,9 @@ export function EmployeeDetailPage() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">UAE IDs &amp; Banking</h3>
             <div className="flex justify-between"><span className="text-slate-500">Passport No / Expiry</span><span className="font-medium tabular-nums">{emp.passport_number ?? '-'} ({emp.passport_expiry?.slice(0, 10) ?? '-'})</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Visa Type / Expiry</span><span className="font-medium tabular-nums">{emp.visa_type ?? '-'} ({emp.visa_expiry?.slice(0, 10) ?? '-'})</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Emirates ID / Expiry</span><span className="font-medium tabular-nums">{emp.emirates_id_number ?? '-'} ({emp.emirates_id_expiry?.slice(0, 10) ?? '-'})</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">{labels.idDocLabel} / Expiry</span><span className="font-medium tabular-nums">{emp.emirates_id_number ?? '-'} ({emp.emirates_id_expiry?.slice(0, 10) ?? '-'})</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Bank Name</span><span className="font-medium">{emp.bank_name ?? '-'}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">IBAN</span><span className="font-mono text-xs">{emp.iban ?? '-'}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">{labels.bankCodeLabel}</span><span className="font-mono text-xs">{emp.iban ?? '-'}</span></div>
           </div>
         </div>
       )}
@@ -664,7 +666,7 @@ export function EmployeeDetailPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-xs text-slate-500">
-              Effective-dated AED salary structures. Revisions preserve historical snapshots.
+              Effective-dated {currency} salary structures. Revisions preserve historical snapshots.
             </p>
             {canManageSalary && (
               <button
@@ -703,7 +705,7 @@ export function EmployeeDetailPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
                       <span className="text-sm font-bold text-[#0C1744] tabular-nums">
-                        Gross: AED {struct.gross_salary}
+                        Gross: {currency} {struct.gross_salary}
                       </span>
                       <span className="ml-3 text-xs text-slate-500 tabular-nums">
                         Effective: {struct.effective_from.slice(0, 10)} {struct.effective_to ? `to ${struct.effective_to.slice(0, 10)}` : '(Current)'}
@@ -723,7 +725,7 @@ export function EmployeeDetailPage() {
                     {struct.items.map((item) => (
                       <div key={item.id} className="flex justify-between rounded bg-[#F4F6FA] px-3 py-2">
                         <span className="text-slate-600">{item.component.name}</span>
-                        <span className="font-semibold text-[#0C1744] tabular-nums">AED {item.amount}</span>
+                        <span className="font-semibold text-[#0C1744] tabular-nums">{currency} {item.amount}</span>
                       </div>
                     ))}
                   </div>
@@ -793,7 +795,7 @@ export function EmployeeDetailPage() {
                 <label htmlFor="employeedetailpage-field-4" className="block text-xs font-semibold text-slate-700">Category</label>
                 <select id="employeedetailpage-field-4" value={docCategory} onChange={(e) => setDocCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                   <option value="passport">Passport</option>
-                  <option value="emirates_id">Emirates ID</option>
+                  <option value="emirates_id">{labels.idDocLabel}</option>
                   <option value="visa">Visa</option>
                   <option value="contract">Employment Contract</option>
                   <option value="certificate">Certificate</option>
@@ -834,7 +836,7 @@ export function EmployeeDetailPage() {
       {showSalaryModal && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-[#0C1744] mb-4">Assign / Revise Salary Structure (AED)</h3>
+            <h3 className="text-base font-bold text-[#0C1744] mb-4">Assign / Revise Salary Structure ({currency})</h3>
             <div className="space-y-3 text-sm">
               <div>
                 <label htmlFor="employeedetailpage-field-8" className="block text-xs font-semibold text-slate-700">Effective From *</label>
@@ -888,7 +890,7 @@ export function EmployeeDetailPage() {
                         onChange={(e) =>
                           setComponentAmounts((prev) => ({ ...prev, [comp.id]: e.target.value }))
                         }
-                        placeholder="0.00 AED"
+                        placeholder={`0.00 ${currency}`}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 tabular-nums text-sm"
                       />
                     </div>
@@ -1060,7 +1062,7 @@ export function EmployeeDetailPage() {
                   rows={2}
                   value={editForm.residential_address}
                   onChange={(e) => setEditForm((p) => ({ ...p, residential_address: e.target.value }))}
-                  placeholder="Apartment, street, area, Dubai, UAE"
+                  placeholder={labels.addressPlaceholder}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
               </div>
@@ -1093,19 +1095,19 @@ export function EmployeeDetailPage() {
                 <input id="employeedetailpage-field-19" type="date" value={editForm.passport_expiry} onChange={(e) => setEditForm((p) => ({ ...p, passport_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeedetailpage-field-20" className="block text-xs font-semibold text-slate-700">Visa Type</label>
+                <label htmlFor="employeedetailpage-field-20" className="block text-xs font-semibold text-slate-700">{labels.visaTypeLabel}</label>
                 <input id="employeedetailpage-field-20" value={editForm.visa_type} onChange={(e) => setEditForm((p) => ({ ...p, visa_type: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeedetailpage-field-21" className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
+                <label htmlFor="employeedetailpage-field-21" className="block text-xs font-semibold text-slate-700">{labels.visaExpiryLabel}</label>
                 <input id="employeedetailpage-field-21" type="date" value={editForm.visa_expiry} onChange={(e) => setEditForm((p) => ({ ...p, visa_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeedetailpage-field-22" className="block text-xs font-semibold text-slate-700">Emirates ID</label>
-                <input id="employeedetailpage-field-22" value={editForm.emirates_id_number} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_number: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-22" className="block text-xs font-semibold text-slate-700">{labels.idDocLabel}</label>
+                <input id="employeedetailpage-field-22" value={editForm.emirates_id_number} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_number: e.target.value }))} placeholder={labels.idDocPlaceholder} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeedetailpage-field-23" className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
+                <label htmlFor="employeedetailpage-field-23" className="block text-xs font-semibold text-slate-700">{labels.idDocExpiryLabel}</label>
                 <input id="employeedetailpage-field-23" type="date" value={editForm.emirates_id_expiry} onChange={(e) => setEditForm((p) => ({ ...p, emirates_id_expiry: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
@@ -1113,8 +1115,8 @@ export function EmployeeDetailPage() {
                 <input id="employeedetailpage-field-24" value={editForm.bank_name} onChange={(e) => setEditForm((p) => ({ ...p, bank_name: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeedetailpage-field-25" className="block text-xs font-semibold text-slate-700">IBAN</label>
-                <input id="employeedetailpage-field-25" value={editForm.iban} onChange={(e) => setEditForm((p) => ({ ...p, iban: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeedetailpage-field-25" className="block text-xs font-semibold text-slate-700">{labels.bankCodeLabel}</label>
+                <input id="employeedetailpage-field-25" value={editForm.iban} onChange={(e) => setEditForm((p) => ({ ...p, iban: e.target.value }))} placeholder={labels.bankCodePlaceholder} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
                 <label htmlFor="employeedetailpage-field-26" className="block text-xs font-semibold text-slate-700">Effective Date (if changing role)</label>

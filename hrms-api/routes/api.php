@@ -35,6 +35,9 @@ Route::prefix('v1')->group(function () {
         return response()->json([
             'status' => 'ok',
             'app' => config('hrms.company.name'),
+            'branch_name' => config('hrms.branch_name', 'Dubai Operations'),
+            'region' => config('hrms.region', 'uae'),
+            'currency' => config('hrms.currency', 'AED'),
             'timezone' => DubaiTime::timezone(),
             'dubai_time' => DubaiTime::now()->toIso8601String(),
         ]);

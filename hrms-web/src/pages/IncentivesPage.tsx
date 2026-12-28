@@ -12,7 +12,7 @@ import type {
 } from '../types/hrms';
 
 export function IncentivesPage() {
-  const { hasPermission } = useAuth();
+  const { currency, hasPermission } = useAuth();
   const canRecommend = hasPermission('incentives.recommend');
   const canVerify = hasPermission('incentives.verify');
   const canApprove = hasPermission('incentives.approve');
@@ -148,7 +148,7 @@ export function IncentivesPage() {
               <option value="invoiced_revenue">Invoiced Revenue</option>
               <option value="milestone">Milestone Bonus</option>
             </select>
-            <input type="number" value={minTarget} onChange={(e) => setMinTarget(e.target.value)} placeholder="Min Target AED" className="w-32 rounded border border-slate-300 px-3 py-2" />
+            <input type="number" value={minTarget} onChange={(e) => setMinTarget(e.target.value)} placeholder={`Min Target ${currency}`} className="w-32 rounded border border-slate-300 px-3 py-2" />
             <input type="number" step="0.1" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="Rate %" className="w-24 rounded border border-slate-300 px-3 py-2" />
             <button type="button" disabled={!ruleName.trim()} onClick={() => createRuleMutation.mutate()} className="rounded bg-[#0C1744] px-4 py-2 font-semibold text-white disabled:opacity-50">Add Rule</button>
           </div>
@@ -164,7 +164,7 @@ export function IncentivesPage() {
 
       {canEnterTargets && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-          <h3 className="text-sm font-bold text-[#0C1744]">Monthly Sales Targets &amp; Collections (AED)</h3>
+          <h3 className="text-sm font-bold text-[#0C1744]">Monthly Sales Targets &amp; Collections ({currency})</h3>
           <div className="grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
             <select value={targetEmpId} onChange={(e) => setTargetEmpId(e.target.value)} className="sm:col-span-2 rounded border border-slate-300 bg-white px-2.5 py-2">
               <option value="">Sales Employee...</option>
@@ -174,8 +174,8 @@ export function IncentivesPage() {
               <input type="number" value={targetYear} onChange={(e) => setTargetYear(e.target.value)} className="w-20 rounded border border-slate-300 px-2 py-2" />
               <input type="number" min="1" max="12" value={targetMonth} onChange={(e) => setTargetMonth(e.target.value)} className="w-16 rounded border border-slate-300 px-2 py-2" />
             </div>
-            <input type="number" value={targetGoal} onChange={(e) => setTargetGoal(e.target.value)} placeholder="Target AED" className="rounded border border-slate-300 px-2.5 py-2" />
-            <input type="number" value={invoicedAmt} onChange={(e) => setInvoicedAmt(e.target.value)} placeholder="Invoiced AED" className="rounded border border-slate-300 px-2.5 py-2" />
+            <input type="number" value={targetGoal} onChange={(e) => setTargetGoal(e.target.value)} placeholder={`Target ${currency}`} className="rounded border border-slate-300 px-2.5 py-2" />
+            <input type="number" value={invoicedAmt} onChange={(e) => setInvoicedAmt(e.target.value)} placeholder={`Invoiced ${currency}`} className="rounded border border-slate-300 px-2.5 py-2" />
             <div className="flex gap-1">
               <input type="number" value={collectedAmt} onChange={(e) => setCollectedAmt(e.target.value)} placeholder="Collected" className="w-full rounded border border-slate-300 px-2.5 py-2" />
               <button type="button" disabled={!targetEmpId || !targetGoal} onClick={() => saveTargetMutation.mutate()} className="rounded bg-[#C2410C] px-3 py-2 font-semibold text-white disabled:opacity-50">Save</button>
@@ -235,8 +235,8 @@ export function IncentivesPage() {
               <tr>
                 <th className="px-4 py-3">Sales Staff</th>
                 <th className="px-4 py-3">Period</th>
-                <th className="px-4 py-3">Eligible (AED)</th>
-                <th className="px-4 py-3">Incentive (AED)</th>
+                <th className="px-4 py-3">Eligible ({currency})</th>
+                <th className="px-4 py-3">Incentive ({currency})</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Workflow</th>
               </tr>

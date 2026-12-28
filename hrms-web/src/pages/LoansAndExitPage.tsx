@@ -8,7 +8,7 @@ import type { EosPolicyItem, LoanItem, PaginatedResponse, ResignationItem } from
 type Tab = 'loans' | 'exits' | 'eos_policies';
 
 export function LoansAndExitPage() {
-  const { hasPermission } = useAuth();
+  const { currency, hasPermission } = useAuth();
   const canRecommendLoan = hasPermission('loans.recommend');
   const canApproveLoan = hasPermission('loans.approve');
   const canProcessLoan = hasPermission('loans.process');
@@ -205,7 +205,7 @@ export function LoansAndExitPage() {
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Employee &amp; Type</th>
-                  <th className="px-4 py-3">Amount (AED)</th>
+                  <th className="px-4 py-3">Amount ({currency})</th>
                   <th className="px-4 py-3">Outstanding</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Workflow &amp; Schedule</th>
@@ -299,7 +299,7 @@ export function LoansAndExitPage() {
                 {r.final_settlement && (
                   <div className="rounded-lg bg-[#F4F6FA] border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
                     <div>
-                      <strong>Settlement #{r.final_settlement.id}:</strong> Net AED {r.final_settlement.net_settlement_amount}
+                      <strong>Settlement #{r.final_settlement.id}:</strong> Net {currency} {r.final_settlement.net_settlement_amount}
                       {' '}| Gratuity: {r.final_settlement.gratuity_amount} | Loan Clear: {r.final_settlement.loan_deduction_amount} ({r.final_settlement.status})
                     </div>
                     <div className="flex gap-2">
@@ -354,7 +354,7 @@ export function LoansAndExitPage() {
               {scheduleLoan.schedules?.map((s) => (
                 <div key={s.id} className="py-2 flex justify-between tabular-nums">
                   <span>#{s.instalment_number} ({s.due_year}-{String(s.due_month).padStart(2, '0')})</span>
-                  <span>AED {s.scheduled_amount} ({s.status})</span>
+                  <span>{currency} {s.scheduled_amount} ({s.status})</span>
                 </div>
               ))}
             </div>
@@ -385,7 +385,7 @@ export function LoansAndExitPage() {
       {prepTargetId !== null && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
-            <h3 className="text-base font-bold text-[#0C1744]">Prepare Final Settlement (AED)</h3>
+            <h3 className="text-base font-bold text-[#0C1744]">Prepare Final Settlement ({currency})</h3>
             <select value={eosPolicyId} onChange={(e) => setEosPolicyId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
               <option value="">No EOS Policy (Manual / Zero Gratuity)</option>
               {eosPoliciesQuery.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -446,7 +446,7 @@ export function LoansAndExitPage() {
               <option value="loan">Employee Loan</option>
               <option value="salary_advance">Salary Advance (1 month)</option>
             </select>
-            <input type="number" min="1" value={reqAmount} onChange={(e) => setReqAmount(e.target.value)} placeholder="Requested Amount (AED)" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <input type="number" min="1" value={reqAmount} onChange={(e) => setReqAmount(e.target.value)} placeholder={`Requested Amount (${currency})`} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             {reqType === 'loan' && (
               <input type="number" min="1" max="60" value={reqMonths} onChange={(e) => setReqMonths(e.target.value)} placeholder="Repayment Months" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             )}

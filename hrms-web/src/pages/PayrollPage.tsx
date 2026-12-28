@@ -19,7 +19,7 @@ import type {
 type PayrollTab = 'runs' | 'overtime' | 'bonuses' | 'adjustments' | 'policies' | 'my_payslips';
 
 export function PayrollPage() {
-  const { user, hasPermission } = useAuth();
+  const { user, currency, hasPermission } = useAuth();
   const canPrepare = hasPermission('payroll.prepare');
   const canApprove = hasPermission('payroll.approve');
   const canViewSummary = hasPermission('payroll.view_summary', 'payroll.prepare');
@@ -399,7 +399,7 @@ export function PayrollPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#0C1744]">Payroll &amp; Payslips (AED)</h2>
+          <h2 className="text-xl font-bold text-[#0C1744]">Payroll &amp; Payslips ({currency})</h2>
           <p className="text-sm text-slate-500">Monthly payroll without WPS. Finalized snapshots are immutable.</p>
         </div>
         {canPrepare && tab === 'runs' && (
@@ -447,7 +447,7 @@ export function PayrollPage() {
                 <tr>
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Total Net (AED)</th>
+                  <th className="px-4 py-3">Total Net ({currency})</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -464,7 +464,7 @@ export function PayrollPage() {
                         {r.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-semibold tabular-nums">AED {r.total_net}</td>
+                    <td className="px-4 py-3 font-semibold tabular-nums">{currency} {r.total_net}</td>
                     <td className="px-4 py-3 text-right space-x-1.5">
                       <button type="button" onClick={() => setSelectedRunId(r.id)} className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium cursor-pointer">Inspect</button>
                       {canPrepare && (r.status === 'draft' || r.status === 'calculated') && (
@@ -543,15 +543,15 @@ export function PayrollPage() {
                       <tr key={rec.id}>
                         <td className="px-3 py-2 font-medium text-[#0C1744]">{rec.employee_code_snap} - {rec.employee_name_snap}</td>
                         <td className="px-3 py-2">{rec.paid_days ?? '-'}</td>
-                        <td className="px-3 py-2">AED {rec.gross_salary}</td>
+                        <td className="px-3 py-2">{currency} {rec.gross_salary}</td>
                         <td className="px-3 py-2 font-medium text-[#0C1744]">
-                          AED {rec.overtime_amount} ({rec.overtime_minutes ?? 0}m)
+                          {currency} {rec.overtime_amount} ({rec.overtime_minutes ?? 0}m)
                         </td>
                         <td className="px-3 py-2">
-                          AED {(Number(rec.bonus_amount) + Number(rec.incentive_amount) + Number(rec.other_earnings ?? 0)).toFixed(2)}
+                          {currency} {(Number(rec.bonus_amount) + Number(rec.incentive_amount) + Number(rec.other_earnings ?? 0)).toFixed(2)}
                         </td>
-                        <td className="px-3 py-2 text-rose-700">AED {rec.total_deductions}</td>
-                        <td className="px-3 py-2 font-bold">AED {rec.net_salary}</td>
+                        <td className="px-3 py-2 text-rose-700">{currency} {rec.total_deductions}</td>
+                        <td className="px-3 py-2 font-bold">{currency} {rec.net_salary}</td>
                         <td className="px-3 py-2 text-right space-x-3">
                           <button
                             type="button"
@@ -674,7 +674,7 @@ export function PayrollPage() {
                 {employeesQuery.data?.map((e) => <option key={e.id} value={e.id}>{e.employee_code} - {e.full_name}</option>)}
               </select>
               <input value={bonusTitle} onChange={(e) => setBonusTitle(e.target.value)} placeholder="Bonus Title" className="flex-1 min-w-36 rounded border border-slate-300 px-2.5 py-2" />
-              <input type="number" min="1" value={bonusAmount} onChange={(e) => setBonusAmount(e.target.value)} placeholder="Amount (AED)" className="w-32 rounded border border-slate-300 px-2.5 py-2" />
+              <input type="number" min="1" value={bonusAmount} onChange={(e) => setBonusAmount(e.target.value)} placeholder={`Amount (${currency})`} className="w-32 rounded border border-slate-300 px-2.5 py-2" />
               <button type="button" disabled={!bonusEmpId || !bonusTitle.trim() || !bonusAmount} onClick={() => createBonusMutation.mutate()} className="rounded bg-[#0C1744] px-3.5 py-2 font-semibold text-white disabled:opacity-50">Add Bonus</button>
             </div>
           )}
@@ -685,7 +685,7 @@ export function PayrollPage() {
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Amount (AED)</th>
+                  <th className="px-4 py-3">Amount ({currency})</th>
                   <th className="px-4 py-3">Status</th>
                   {canApprove && <th className="px-4 py-3 text-right">Approve</th>}
                 </tr>
@@ -730,7 +730,7 @@ export function PayrollPage() {
               <input type="number" value={adjYear} onChange={(e) => setAdjYear(e.target.value)} className="w-20 rounded border border-slate-300 px-2.5 py-2" />
               <input type="number" min="1" max="12" value={adjMonth} onChange={(e) => setAdjMonth(e.target.value)} className="w-16 rounded border border-slate-300 px-2.5 py-2" />
               <input value={adjTitle} onChange={(e) => setAdjTitle(e.target.value)} placeholder="Reason / Title (e.g. Reimbursement or Fine)" className="flex-1 min-w-40 rounded border border-slate-300 px-2.5 py-2" />
-              <input type="number" min="0.01" step="0.01" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} placeholder="Amount (AED)" className="w-32 rounded border border-slate-300 px-2.5 py-2" />
+              <input type="number" min="0.01" step="0.01" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} placeholder={`Amount (${currency})`} className="w-32 rounded border border-slate-300 px-2.5 py-2" />
               <input value={adjNotes} onChange={(e) => setAdjNotes(e.target.value)} placeholder="Notes (optional)" className="w-40 rounded border border-slate-300 px-2.5 py-2" />
               <button type="button" disabled={!adjEmpId || !adjTitle.trim() || !adjAmount} onClick={() => createAdjustmentMutation.mutate()} className="rounded bg-[#0C1744] px-3.5 py-2 font-semibold text-white disabled:opacity-50 cursor-pointer">Add Adjustment</button>
             </div>
@@ -743,7 +743,7 @@ export function PayrollPage() {
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Type</th>
                   <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Amount (AED)</th>
+                  <th className="px-4 py-3">Amount ({currency})</th>
                   <th className="px-4 py-3">Status</th>
                   {canApprove && <th className="px-4 py-3 text-right">Review</th>}
                 </tr>
@@ -879,9 +879,9 @@ export function PayrollPage() {
                 {myPayslipsQuery.data.map((p) => (
                   <tr key={p.id}>
                     <td className="px-4 py-3 font-semibold text-[#0C1744]">{p.payroll_run?.period_year}-{String(p.payroll_run?.period_month).padStart(2, '0')}</td>
-                    <td className="px-4 py-3">AED {p.gross_salary}</td>
-                    <td className="px-4 py-3">AED {p.total_deductions}</td>
-                    <td className="px-4 py-3 font-bold">AED {p.net_salary}</td>
+                    <td className="px-4 py-3">{currency} {p.gross_salary}</td>
+                    <td className="px-4 py-3">{currency} {p.total_deductions}</td>
+                    <td className="px-4 py-3 font-bold">{currency} {p.net_salary}</td>
                     <td className="px-4 py-3 text-right space-x-3">
                       <button
                         type="button"
@@ -974,7 +974,7 @@ export function PayrollPage() {
                   {inspectRecord.record.lines?.filter((l) => l.line_type === 'earning').map((l) => (
                     <div key={l.id} className="flex justify-between px-3 py-2">
                       <span className="text-slate-700">{l.label}</span>
-                      <span className="font-semibold">AED {l.amount}</span>
+                      <span className="font-semibold">{currency} {l.amount}</span>
                     </div>
                   ))}
                   {!inspectRecord.record.lines?.some((l) => l.line_type === 'earning') && (
@@ -982,7 +982,7 @@ export function PayrollPage() {
                   )}
                   <div className="flex justify-between px-3 py-2 bg-slate-50 font-bold text-[#0C1744]">
                     <span>Total Earnings</span>
-                    <span>AED {inspectRecord.record.total_earnings}</span>
+                    <span>{currency} {inspectRecord.record.total_earnings}</span>
                   </div>
                 </div>
               </div>
@@ -993,7 +993,7 @@ export function PayrollPage() {
                   {inspectRecord.record.lines?.filter((l) => l.line_type === 'deduction').map((l) => (
                     <div key={l.id} className="flex justify-between px-3 py-2">
                       <span className="text-slate-700">{l.label}</span>
-                      <span className="font-semibold text-rose-700">AED {l.amount}</span>
+                      <span className="font-semibold text-rose-700">{currency} {l.amount}</span>
                     </div>
                   ))}
                   {!inspectRecord.record.lines?.some((l) => l.line_type === 'deduction') && (
@@ -1001,7 +1001,7 @@ export function PayrollPage() {
                   )}
                   <div className="flex justify-between px-3 py-2 bg-slate-50 font-bold text-rose-700">
                     <span>Total Deductions</span>
-                    <span>AED {inspectRecord.record.total_deductions}</span>
+                    <span>{currency} {inspectRecord.record.total_deductions}</span>
                   </div>
                 </div>
               </div>
@@ -1009,7 +1009,7 @@ export function PayrollPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FF6800]/40 bg-[#FFF4EC] px-4 py-3">
               <div className="text-sm font-bold text-[#0C1744] tabular-nums">
-                Net Salary Payable: AED {inspectRecord.record.net_salary}
+                Net Salary Payable: {currency} {inspectRecord.record.net_salary}
               </div>
               <div className="flex gap-2">
                 <button

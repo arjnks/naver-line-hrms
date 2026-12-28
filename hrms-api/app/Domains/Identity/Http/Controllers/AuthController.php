@@ -131,6 +131,8 @@ class AuthController extends Controller
             'app' => [
                 'company_name' => config('hrms.company.name'),
                 'company_tagline' => config('hrms.company.tagline'),
+                'branch_name' => config('hrms.branch_name', 'Dubai Operations'),
+                'region' => config('hrms.region', 'uae'),
                 'timezone' => config('hrms.timezone'),
                 'currency' => config('hrms.currency'),
             ],

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
+import { getRegionLabels } from '../lib/branch';
 import type { DepartmentItem, DesignationItem, EmployeeRecord, PaginatedResponse } from '../types/hrms';
 
 const createEmployeeSchema = z.object({
@@ -36,7 +37,8 @@ const createEmployeeSchema = z.object({
 type CreateEmployeeForm = z.infer<typeof createEmployeeSchema>;
 
 export function EmployeesPage() {
-  const { hasPermission } = useAuth();
+  const { region, hasPermission } = useAuth();
+  const labels = getRegionLabels(region);
   const canManage = hasPermission('employees.manage');
   const queryClient = useQueryClient();
 
@@ -421,19 +423,19 @@ export function EmployeesPage() {
                 <input id="employeespage-field-9" type="date" {...register('passport_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeespage-field-10" className="block text-xs font-semibold text-slate-700">Visa Type</label>
+                <label htmlFor="employeespage-field-10" className="block text-xs font-semibold text-slate-700">{labels.visaTypeLabel}</label>
                 <input id="employeespage-field-10" {...register('visa_type')} placeholder="e.g. Employment" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeespage-field-11" className="block text-xs font-semibold text-slate-700">Visa Expiry</label>
+                <label htmlFor="employeespage-field-11" className="block text-xs font-semibold text-slate-700">{labels.visaExpiryLabel}</label>
                 <input id="employeespage-field-11" type="date" {...register('visa_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeespage-field-12" className="block text-xs font-semibold text-slate-700">Emirates ID Number</label>
-                <input id="employeespage-field-12" {...register('emirates_id_number')} placeholder="784-..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-12" className="block text-xs font-semibold text-slate-700">{labels.idDocNumberLabel}</label>
+                <input id="employeespage-field-12" {...register('emirates_id_number')} placeholder={labels.idDocPlaceholder} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeespage-field-13" className="block text-xs font-semibold text-slate-700">Emirates ID Expiry</label>
+                <label htmlFor="employeespage-field-13" className="block text-xs font-semibold text-slate-700">{labels.idDocExpiryLabel}</label>
                 <input id="employeespage-field-13" type="date" {...register('emirates_id_expiry')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
@@ -450,8 +452,8 @@ export function EmployeesPage() {
                 <input id="employeespage-field-16" {...register('bank_name')} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label htmlFor="employeespage-field-17" className="block text-xs font-semibold text-slate-700">IBAN</label>
-                <input id="employeespage-field-17" {...register('iban')} placeholder="AE..." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <label htmlFor="employeespage-field-17" className="block text-xs font-semibold text-slate-700">{labels.bankCodeLabel}</label>
+                <input id="employeespage-field-17" {...register('iban')} placeholder={labels.bankCodePlaceholder} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
               </div>
               <div>
                 <label htmlFor="employeespage-field-ec-name" className="block text-xs font-semibold text-slate-700">Emergency Contact Name</label>

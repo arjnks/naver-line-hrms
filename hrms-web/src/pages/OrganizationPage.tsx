@@ -6,7 +6,7 @@ import { api, extractErrorMessage } from '../lib/api';
 import type { DepartmentItem } from '../types/hrms';
 
 export function OrganizationPage() {
-  const { hasPermission } = useAuth();
+  const { branch, hasPermission } = useAuth();
   const canManage = hasPermission('departments.manage');
   const queryClient = useQueryClient();
 
@@ -77,7 +77,7 @@ export function OrganizationPage() {
         <div>
           <h2 className="text-xl font-bold text-[#0C1744]">Freight Departments &amp; Designations</h2>
           <p className="text-sm text-slate-500">
-            Configurable organizational structure consolidated for NAVER LINE Dubai operations.
+            Configurable organizational structure consolidated for NAVER LINE {branch.shortLabel} operations.
           </p>
         </div>
 

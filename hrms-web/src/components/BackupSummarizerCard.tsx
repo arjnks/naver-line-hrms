@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { FileArchive, FileSearch, FileText, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
 import { middleTruncate } from '../lib/format';
 import { Badge, Button, Card, CardHeader, TableContainer, useToast } from './ui';
@@ -93,6 +94,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function BackupSummarizerCard() {
+  const { branch, currency } = useAuth();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -193,7 +195,7 @@ export function BackupSummarizerCard() {
                     ? summary.manifest.created_at_dubai.slice(0, 19).replace('T', ' ')
                     : summary.manifest.created_at_utc ?? 'Unknown'}
                 </strong>{' '}
-                (Dubai) &middot; By: {summary.manifest.created_by} &middot; DB: {summary.manifest.database_driver}
+                ({branch.shortLabel}) &middot; By: {summary.manifest.created_by} &middot; DB: {summary.manifest.database_driver}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -262,7 +264,7 @@ export function BackupSummarizerCard() {
               </div>
               <div className="text-[var(--color-text-secondary)] tabular-nums">
                 {summary.payroll.latest_run
-                  ? `Latest Run #${summary.payroll.latest_run.id} (${summary.payroll.latest_run.status}): AED ${summary.payroll.latest_run.total_net}`
+                  ? `Latest Run #${summary.payroll.latest_run.id} (${summary.payroll.latest_run.status}): ${currency} ${summary.payroll.latest_run.total_net}`
                   : 'No payroll runs in archive'}
               </div>
             </div>
@@ -273,7 +275,7 @@ export function BackupSummarizerCard() {
                 {summary.loans_and_exit.loans} Loans
               </div>
               <div className="text-[var(--color-text-secondary)] tabular-nums">
-                Outstanding: AED {summary.loans_and_exit.outstanding_balance_aed.toFixed(2)}
+                Outstanding: {currency} {summary.loans_and_exit.outstanding_balance_aed.toFixed(2)}
               </div>
               <div className="text-[var(--color-text-secondary)] tabular-nums">
                 Resignations: {summary.loans_and_exit.resignations} &middot; Settlements: {summary.loans_and_exit.final_settlements}

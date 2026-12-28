@@ -62,8 +62,9 @@ class SalaryStructureService
         }
 
         if (bccomp($basicSalary, '0.00', 2) <= 0) {
+            $currency = config('hrms.currency', 'AED');
             throw ValidationException::withMessages([
-                'items' => ['Basic salary must be greater than 0.00 AED.'],
+                'items' => ["Basic salary must be greater than 0.00 {$currency}."],
             ]);
         }
 

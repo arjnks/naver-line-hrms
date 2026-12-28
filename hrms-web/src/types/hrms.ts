@@ -33,6 +33,8 @@ export interface AuthUser {
 export interface AppConfig {
   company_name: string;
   company_tagline: string;
+  branch_name?: string;
+  region?: 'uae' | 'india' | string;
   timezone: string;
   currency: string;
 }

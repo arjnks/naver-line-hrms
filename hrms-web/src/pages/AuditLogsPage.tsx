@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
 import type { AuditLogRecord, PaginatedResponse } from '../types/hrms';
 
 export function AuditLogsPage() {
+  const { branch, timezone } = useAuth();
   const [eventType, setEventType] = useState('');
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -27,7 +29,7 @@ export function AuditLogsPage() {
       <div>
         <h2 className="text-xl font-bold text-[#0C1744]">Immutable Audit Trail</h2>
         <p className="text-sm text-slate-500">
-          Security, RBAC, configuration, and authentication events recorded in UTC and displayed in Asia/Dubai.
+          Security, RBAC, configuration, and authentication events recorded in UTC and displayed in {timezone}.
         </p>
       </div>
 
@@ -61,7 +63,7 @@ export function AuditLogsPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-[#F4F6FA] border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Dubai Time</th>
+                  <th className="px-4 py-3">{branch.shortLabel} Time</th>
                   <th className="px-4 py-3">Event</th>
                   <th className="px-4 py-3">Actor</th>
                   <th className="px-4 py-3">IP Address</th>

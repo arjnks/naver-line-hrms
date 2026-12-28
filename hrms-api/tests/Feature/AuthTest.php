@@ -87,4 +87,31 @@ class AuthTest extends TestCase
 
         $this->assertSame(1, AuditLog::query()->where('event_type', 'auth.logout')->where('actor_user_id', $user->id)->count());
     }
+
+    public function test_health_and_me_expose_branch_region_currency_and_timezone(): void
+    {
+        config([
+            'hrms.branch_name' => 'Palakkad Operations',
+            'hrms.region' => 'india',
+            'hrms.currency' => 'INR',
+            'hrms.timezone' => 'Asia/Kolkata',
+        ]);
+
+        $this->getJson('/api/v1/health')
+            ->assertOk()
+            ->assertJsonPath('branch_name', 'Palakkad Operations')
+            ->assertJsonPath('region', 'india')
+            ->assertJsonPath('currency', 'INR')
+            ->assertJsonPath('timezone', 'Asia/Kolkata');
+
+        $user = User::factory()->withRole(Role::ADMIN)->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('app.branch_name', 'Palakkad Operations')
+            ->assertJsonPath('app.region', 'india')
+            ->assertJsonPath('app.currency', 'INR')
+            ->assertJsonPath('app.timezone', 'Asia/Kolkata');
+    }
 }

@@ -54,7 +54,7 @@
         <td class="label">Service Years</td>
         <td>{{ $settlement->service_years }} yrs</td>
         <td class="label">Basic Salary Snap</td>
-        <td>AED {{ number_format((float)$settlement->basic_salary_snap, 2) }}</td>
+        <td>{{ config('hrms.currency', 'AED') }} {{ number_format((float)$settlement->basic_salary_snap, 2) }}</td>
     </tr>
 </table>
 
@@ -63,7 +63,7 @@
         <tr>
             <th>Component</th>
             <th>Type</th>
-            <th class="num">Amount (AED)</th>
+            <th class="num">Amount ({{ config('hrms.currency', 'AED') }})</th>
         </tr>
     </thead>
     <tbody>
@@ -78,7 +78,7 @@
 </table>
 
 <div class="net-box">
-    NET FINAL SETTLEMENT: AED {{ number_format((float)$settlement->net_settlement_amount, 2) }}
+    NET FINAL SETTLEMENT: {{ config('hrms.currency', 'AED') }} {{ number_format((float)$settlement->net_settlement_amount, 2) }}
 </div>
 </body>
 </html>

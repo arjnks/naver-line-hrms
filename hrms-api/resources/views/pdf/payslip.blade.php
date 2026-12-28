@@ -34,13 +34,13 @@
                     <div style="font-size:9px; font-weight:bold; color:#0C1744; margin-top:3px;">{{ $legalName }}</div>
                 @endif
                 <div style="font-size:8px; color:#64748B; margin-top:2px;">
-                    {{ $companyAddress ?? 'Dubai, UAE' }}@if(!empty($companyTrn)) | TRN: {{ $companyTrn }}@endif
+                    {{ $companyAddress ?? config('hrms.branch_name', 'Dubai, UAE') }}@if(!empty($companyTrn)) | TRN: {{ $companyTrn }}@endif
                 </div>
             </td>
             <td>
                 <div class="title">EMPLOYEE PAYSLIP</div>
                 <div class="subtitle">
-                    Period: {{ sprintf('%04d-%02d', $run->period_year, $run->period_month) }} | Currency: AED | Paid Days: {{ $record->paid_days }}
+                    Period: {{ sprintf('%04d-%02d', $run->period_year, $run->period_month) }} | Currency: {{ config('hrms.currency', 'AED') }} | Paid Days: {{ $record->paid_days }}
                 </div>
             </td>
         </tr>
@@ -63,7 +63,7 @@
     <tr>
         <td class="label">Paid Days / Unpaid</td>
         <td>{{ $record->paid_days }} / {{ $record->unpaid_leave_days }} (OT: {{ $record->overtime_minutes ?? 0 }} mins)</td>
-        <td class="label">Bank / IBAN</td>
+        <td class="label">{{ config('hrms.region', 'uae') === 'india' ? 'Bank / Account & IFSC' : 'Bank / IBAN' }}</td>
         <td>{{ $record->bank_name_snap ?? '-' }} / {{ $record->iban_snap ?? '-' }}</td>
     </tr>
 </table>
@@ -72,9 +72,9 @@
     <thead>
         <tr>
             <th>Earnings</th>
-            <th class="num">Amount (AED)</th>
+            <th class="num">Amount ({{ config('hrms.currency', 'AED') }})</th>
             <th>Deductions</th>
-            <th class="num">Amount (AED)</th>
+            <th class="num">Amount ({{ config('hrms.currency', 'AED') }})</th>
         </tr>
     </thead>
     <tbody>
@@ -101,7 +101,7 @@
 </table>
 
 <div class="net-box">
-    NET SALARY PAYABLE: AED {{ number_format((float)$record->net_salary, 2) }}
+    NET SALARY PAYABLE: {{ config('hrms.currency', 'AED') }} {{ number_format((float)$record->net_salary, 2) }}
 </div>
 
 <div class="footer">
