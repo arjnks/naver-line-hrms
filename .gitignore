@@ -36,3 +36,5 @@ Thumbs.db
 /ops/backup/backup-config.json
 /ops/backup/*.log
 /ops/backup/*.zip
+.neon
+node_modules/

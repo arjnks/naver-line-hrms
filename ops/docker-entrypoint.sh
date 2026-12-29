@@ -8,7 +8,11 @@ sed -ri "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/*.conf
 
 cd /var/www/html
 
-php artisan migrate --force --no-interaction
+if [ "${DB_CONNECTION:-}" = "pgsql" ] && [ -n "${DATABASE_URL_UNPOOLED:-${DB_URL_UNPOOLED:-}}" ]; then
+  php artisan migrate --database=pgsql_direct --force --no-interaction
+else
+  php artisan migrate --force --no-interaction
+fi
 php artisan db:seed --class=RolePermissionSeeder --force --no-interaction
 php artisan db:seed --class=OrganizationSeeder --force --no-interaction
 php artisan db:seed --class=SystemSettingSeeder --force --no-interaction
