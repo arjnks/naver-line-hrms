@@ -105,6 +105,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/attendance/holidays', [AttendancePolicyController::class, 'storeHoliday'])->middleware('permission:attendance.manage');
 
         Route::get('/attendance/daily', [AttendanceController::class, 'daily'])->middleware('permission:attendance.view_all,attendance.view_team,attendance.view_own');
+        Route::get('/attendance/daily/export', [AttendanceController::class, 'exportDaily'])->middleware('permission:attendance.view_all,attendance.view_team,attendance.view_own');
         Route::post('/attendance/daily', [AttendanceController::class, 'storeManual'])->middleware('permission:attendance.manage');
         Route::get('/attendance/monthly-summary', [AttendanceController::class, 'monthlySummary'])->middleware('permission:attendance.view_all,attendance.view_team,attendance.view_own');
         Route::post('/attendance/import-punches-csv', [AttendanceController::class, 'importPunchesCsv'])->middleware('permission:attendance.manage');

@@ -378,4 +378,45 @@ class AttendanceManagementTest extends TestCase
         $this->assertSame('biometric', $reassigned->source);
         $this->assertSame(560, $reassigned->worked_minutes);
     }
+
+    public function test_daily_attendance_csv_export_respects_filters_and_permissions(): void
+    {
+        $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
+        Sanctum::actingAs($hr);
+
+        $this->postJson('/api/v1/attendance/daily', [
+            'employee_id' => $this->opsEmp->id,
+            'attendance_date' => '2026-12-15',
+            'check_in_dubai' => '09:00',
+            'check_out_dubai' => '18:00',
+            'status' => 'present',
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/attendance/daily', [
+            'employee_id' => $this->whseEmp->id,
+            'attendance_date' => '2026-12-16',
+            'check_in_dubai' => '09:00',
+            'check_out_dubai' => '17:00',
+            'status' => 'present',
+        ])->assertCreated();
+
+        $res = $this->get('/api/v1/attendance/daily/export?date_from=2026-12-15&date_to=2026-12-15')
+            ->assertOk();
+
+        $this->assertStringContainsString('text/csv', (string) $res->headers->get('content-type'));
+        $csv = $res->streamedContent();
+        $this->assertStringContainsString('Employee ID', $csv);
+        $this->assertStringContainsString($this->opsEmp->employee_code, $csv);
+        $this->assertStringNotContainsString($this->whseEmp->employee_code, $csv);
+
+        // Employee can only export their own daily attendance rows
+        $opsUser = User::factory()->withRole(Role::EMPLOYEE)->create(['employee_id' => $this->opsEmp->id]);
+        Sanctum::actingAs($opsUser);
+
+        $empCsv = $this->get('/api/v1/attendance/daily/export')
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString($this->opsEmp->employee_code, $empCsv);
+        $this->assertStringNotContainsString($this->whseEmp->employee_code, $empCsv);
+    }
 }

@@ -160,10 +160,10 @@ export function RecruitmentPage() {
         </div>
         {canManage && (
           <div className="flex gap-2">
-            <button type="button" onClick={() => setShowOpeningModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1744] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
+            <button type="button" onClick={() => { setErr(null); setShowOpeningModal(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C1744] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
               <Plus className="h-4 w-4" /> New Opening
             </button>
-            <button type="button" onClick={() => setShowCandModal(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
+            <button type="button" onClick={() => { setErr(null); setShowCandModal(true); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#C2410C] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
               <UserPlus className="h-4 w-4" /> Add Candidate
             </button>
           </div>
@@ -304,7 +304,7 @@ export function RecruitmentPage() {
             <textarea rows={2} value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder="Description / Requirements" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowOpeningModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!opCode.trim() || !opTitle.trim() || !opDeptId} onClick={() => createOpeningMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Create</button>
+              <button type="button" disabled={!opCode.trim() || !opTitle.trim() || !opDeptId || createOpeningMutation.isPending} onClick={() => { if (!createOpeningMutation.isPending) createOpeningMutation.mutate(); }} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">{createOpeningMutation.isPending ? 'Creating...' : 'Create'}</button>
             </div>
           </div>
         </div>
@@ -314,6 +314,9 @@ export function RecruitmentPage() {
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C1744]/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-3 text-sm">
             <h3 className="text-base font-bold text-[#0C1744]">Add Candidate</h3>
+            {err && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{err}</div>
+            )}
             <select value={candOpeningId} onChange={(e) => setCandOpeningId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
               <option value="">Select job opening...</option>
               {openingsQuery.data?.filter((o) => o.status === 'open').map((o) => <option key={o.id} value={o.id}>{o.code} - {o.title}</option>)}
@@ -325,7 +328,7 @@ export function RecruitmentPage() {
             <textarea rows={2} value={candNotes} onChange={(e) => setCandNotes(e.target.value)} placeholder="Notes" className="w-full rounded-lg border border-slate-300 px-3 py-2" />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCandModal(false)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!candOpeningId || !candName.trim()} onClick={() => createCandidateMutation.mutate()} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">Save</button>
+              <button type="button" disabled={!candOpeningId || !candName.trim() || createCandidateMutation.isPending} onClick={() => { if (!createCandidateMutation.isPending) createCandidateMutation.mutate(); }} className="rounded-lg bg-[#C2410C] px-4 py-2 font-semibold text-white disabled:opacity-50">{createCandidateMutation.isPending ? 'Saving...' : 'Save'}</button>
             </div>
           </div>
         </div>
@@ -342,7 +345,7 @@ export function RecruitmentPage() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setHireTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2">Cancel</button>
-              <button type="button" disabled={!hireEmpCode.trim() || !hireJoinDate} onClick={() => hireMutation.mutate()} className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Hire &amp; Create Employee</button>
+              <button type="button" disabled={!hireEmpCode.trim() || !hireJoinDate || hireMutation.isPending} onClick={() => { if (!hireMutation.isPending) hireMutation.mutate(); }} className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{hireMutation.isPending ? 'Onboarding...' : 'Hire & Create Employee'}</button>
             </div>
           </div>
         </div>

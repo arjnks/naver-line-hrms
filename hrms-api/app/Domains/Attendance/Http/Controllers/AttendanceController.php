@@ -13,10 +13,12 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\DubaiTime;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceController extends Controller
 {
@@ -27,8 +29,117 @@ class AttendanceController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $query = $this->buildDailyQuery($request, $user);
+        if (! $query) {
+            return response()->json(['message' => 'Forbidden.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $paginated = $query->paginate(min($request->integer('per_page', 20), 100));
+        $paginated->getCollection()->transform(fn (AttendanceDailyRecord $r) => $this->formatRecord($r));
+
+        return response()->json($paginated);
+    }
+
+    public function exportDaily(Request $request): StreamedResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $query = $this->buildDailyQuery($request, $user, includeBiometricPin: true);
+        if (! $query) {
+            return response()->json(['message' => 'Forbidden.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $dateFrom = $request->string('date_from')->trim()->value();
+        $dateTo = $request->string('date_to')->trim()->value();
+        $filenameParts = ['daily-attendance'];
+        if ($dateFrom !== '' && $dateTo !== '') {
+            $filenameParts[] = "{$dateFrom}-to-{$dateTo}";
+        } elseif ($dateFrom !== '') {
+            $filenameParts[] = "from-{$dateFrom}";
+        } elseif ($dateTo !== '') {
+            $filenameParts[] = "until-{$dateTo}";
+        } else {
+            $filenameParts[] = DubaiTime::todayDate();
+        }
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '-', implode('-', $filenameParts)).'.csv';
+
+        $tz = DubaiTime::timezone();
+        $csvCell = static function (mixed $value): string {
+            $str = (string) ($value ?? '');
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'".$str;
+            }
+
+            return $str;
+        };
+
+        return response()->streamDownload(function () use ($query, $tz, $csvCell) {
+            $out = fopen('php://output', 'w');
+            if (! $out) {
+                return;
+            }
+
+            // UTF-8 BOM for Excel compatibility
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'Date',
+                'Employee ID',
+                'BioTime PIN',
+                'Employee Name',
+                'Department',
+                'Shift',
+                "Check-In ({$tz})",
+                "Check-Out ({$tz})",
+                'Worked (mins)',
+                'Worked (hrs)',
+                'Late (mins)',
+                'Early Exit (mins)',
+                'Overtime (mins)',
+                'Status',
+                'Source',
+                'Locked',
+                'Notes',
+            ]);
+
+            foreach ($query->cursor() as $record) {
+                $row = $this->formatRecord($record);
+                $workedMins = (int) ($row['worked_minutes'] ?? 0);
+                fputcsv($out, [
+                    $row['attendance_date'],
+                    $csvCell($record->employee?->employee_code),
+                    $csvCell($record->employee?->biometric_pin),
+                    $csvCell($record->employee?->full_name),
+                    $csvCell($record->employee?->department?->name),
+                    $csvCell($record->shift?->name),
+                    $row['check_in_dubai'] ?? '',
+                    $row['check_out_dubai'] ?? '',
+                    $workedMins,
+                    number_format($workedMins / 60, 2, '.', ''),
+                    (int) ($row['late_minutes'] ?? 0),
+                    (int) ($row['early_departure_minutes'] ?? 0),
+                    (int) ($row['overtime_minutes'] ?? 0),
+                    $row['status'],
+                    $row['source'],
+                    $row['is_locked'] ? 'Yes' : 'No',
+                    $csvCell($row['notes']),
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function buildDailyQuery(Request $request, User $user, bool $includeBiometricPin = false): ?Builder
+    {
+        $employeeColumns = $includeBiometricPin
+            ? 'employee:id,employee_code,biometric_pin,full_name,department_id'
+            : 'employee:id,employee_code,full_name,department_id';
+
         $query = AttendanceDailyRecord::query()
-            ->with(['employee:id,employee_code,full_name,department_id', 'employee.department:id,name', 'shift:id,name'])
+            ->with([$employeeColumns, 'employee.department:id,name', 'shift:id,name'])
             ->orderByDesc('attendance_date')
             ->orderBy('employee_id');
 
@@ -44,7 +155,7 @@ class AttendanceController extends Controller
         } elseif ($user->hasPermission('attendance.view_own')) {
             $query->where('employee_id', $user->employee_id ?? -1);
         } else {
-            return response()->json(['message' => 'Forbidden.'], Response::HTTP_FORBIDDEN);
+            return null;
         }
 
         if ($dateFrom = $request->string('date_from')->trim()->value()) {
@@ -76,10 +187,7 @@ class AttendanceController extends Controller
             });
         }
 
-        $paginated = $query->paginate(min($request->integer('per_page', 20), 100));
-        $paginated->getCollection()->transform(fn (AttendanceDailyRecord $r) => $this->formatRecord($r));
-
-        return response()->json($paginated);
+        return $query;
     }
 
     public function storeManual(Request $request): JsonResponse

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, Check, Clock, Copy, FileSpreadsheet, KeyRound, Lock, Plus, RefreshCw, Search, Upload, X } from 'lucide-react';
+import { Calendar, Check, Clock, Copy, Download, FileSpreadsheet, KeyRound, Lock, Plus, RefreshCw, Search, Upload, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { api, extractErrorMessage } from '../lib/api';
@@ -41,6 +41,7 @@ export function AttendancePage() {
   const [departmentId, setDepartmentId] = useState('');
   const [dailySearch, setDailySearch] = useState('');
   const [page, setPage] = useState(1);
+  const [isExportingDaily, setIsExportingDaily] = useState(false);
 
   const now = new Date();
   const [summaryYear, setSummaryYear] = useState(now.getFullYear());
@@ -349,6 +350,42 @@ export function AttendancePage() {
     onError: (err) => setErrorMsg(extractErrorMessage(err, 'Punch CSV import failed.')),
   });
 
+  const downloadDailyCsv = async () => {
+    setIsExportingDaily(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.get<Blob>('/attendance/daily/export', {
+        params: {
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
+          status: statusFilter || undefined,
+          department_id: departmentId || undefined,
+          search: dailySearch.trim() || undefined,
+        },
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      const suffix = dateFrom && dateTo
+        ? `${dateFrom}-to-${dateTo}`
+        : dateFrom
+          ? `from-${dateFrom}`
+          : dateTo
+            ? `until-${dateTo}`
+            : new Date().toISOString().slice(0, 10);
+      a.download = `daily-attendance-${suffix}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err, 'Failed to download daily attendance CSV.'));
+    } finally {
+      setIsExportingDaily(false);
+    }
+  };
+
   const downloadPunchTemplate = () => {
     const csv =
       'pin_or_code,punch_time_dubai,device_sn,punch_state\n' +
@@ -447,7 +484,7 @@ export function AttendancePage() {
       {/* Daily Records Tab */}
       {tab === 'daily' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
               <input
@@ -474,6 +511,15 @@ export function AttendancePage() {
                 ))}
               </select>
             )}
+            <button
+              type="button"
+              disabled={isExportingDaily}
+              onClick={() => void downloadDailyCsv()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#0C1744] bg-white px-3 py-2 text-sm font-semibold text-[#0C1744] hover:bg-slate-50 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              {isExportingDaily ? 'Downloading...' : 'Download CSV'}
+            </button>
           </div>
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">

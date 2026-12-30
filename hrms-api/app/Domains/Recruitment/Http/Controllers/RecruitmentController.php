@@ -108,7 +108,40 @@ class RecruitmentController extends Controller
             'applied_date' => ['nullable', 'date'],
         ]);
 
+        $fullName = trim($validated['full_name']);
+        $email = isset($validated['email']) ? trim((string) $validated['email']) : '';
+        $phone = isset($validated['phone']) ? trim((string) $validated['phone']) : '';
+
+        $duplicateExists = JobCandidate::query()
+            ->where('job_opening_id', $validated['job_opening_id'])
+            ->where(function ($q) use ($fullName, $email, $phone) {
+                $q->where(function ($nameQ) use ($fullName, $email, $phone) {
+                    $nameQ->whereRaw('LOWER(TRIM(full_name)) = ?', [mb_strtolower($fullName)]);
+                    if ($email !== '') {
+                        $nameQ->whereRaw("LOWER(COALESCE(TRIM(email), '')) = ?", [mb_strtolower($email)]);
+                    } elseif ($phone !== '') {
+                        $nameQ->whereRaw("COALESCE(TRIM(phone), '') = ?", [$phone]);
+                    } else {
+                        $nameQ->whereRaw("COALESCE(TRIM(email), '') = ''")
+                            ->whereRaw("COALESCE(TRIM(phone), '') = ''");
+                    }
+                });
+                if ($email !== '') {
+                    $q->orWhereRaw("LOWER(COALESCE(TRIM(email), '')) = ?", [mb_strtolower($email)]);
+                }
+            })
+            ->exists();
+
+        if ($duplicateExists) {
+            return response()->json([
+                'message' => "Candidate '{$fullName}' is already added to this job opening.",
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         $candidate = JobCandidate::query()->create(array_merge($validated, [
+            'full_name' => $fullName,
+            'email' => $email !== '' ? $email : null,
+            'phone' => $phone !== '' ? $phone : null,
             'stage' => 'applied',
             'applied_date' => $validated['applied_date'] ?? DubaiTime::todayDate(),
             'created_by' => $request->user()->id,

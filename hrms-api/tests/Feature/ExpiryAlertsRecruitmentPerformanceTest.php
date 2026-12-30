@@ -232,4 +232,47 @@ class ExpiryAlertsRecruitmentPerformanceTest extends TestCase
         $this->assertSame(0, $res2->json('data.sync_log.records_inserted'));
         $this->assertSame(2, $res2->json('data.sync_log.records_duplicate'));
     }
+
+    public function test_duplicate_candidate_is_rejected_for_same_job_opening(): void
+    {
+        $hr = User::factory()->withRole(Role::HR_MANAGER)->create();
+        Sanctum::actingAs($hr);
+
+        $openingRes = $this->postJson('/api/v1/recruitment/openings', [
+            'code' => 'REQ-DUP-1',
+            'title' => 'Operations Coordinator',
+            'department_id' => $this->dept->id,
+            'designation_id' => $this->designation->id,
+            'headcount' => 1,
+        ])->assertCreated();
+
+        $openingId = $openingRes->json('data.id');
+
+        $this->postJson('/api/v1/recruitment/candidates', [
+            'job_opening_id' => $openingId,
+            'full_name' => 'Fathima Noor',
+            'email' => 'fathima@example.com',
+            'phone' => '+919876543210',
+        ])->assertCreated();
+
+        // Duplicate name + email (case-insensitive) for same opening must fail with 422
+        $this->postJson('/api/v1/recruitment/candidates', [
+            'job_opening_id' => $openingId,
+            'full_name' => 'fathima noor',
+            'email' => 'FATHIMA@example.com',
+            'phone' => '+919876543210',
+        ])->assertStatus(422)
+            ->assertJsonPath('message', "Candidate 'fathima noor' is already added to this job opening.");
+
+        // Same name with no email/phone: first allowed, second rejected
+        $this->postJson('/api/v1/recruitment/candidates', [
+            'job_opening_id' => $openingId,
+            'full_name' => 'Arjun Menon',
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/recruitment/candidates', [
+            'job_opening_id' => $openingId,
+            'full_name' => 'Arjun Menon',
+        ])->assertStatus(422);
+    }
 }
