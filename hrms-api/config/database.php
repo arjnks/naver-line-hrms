@@ -97,6 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => extension_loaded('pdo_pgsql') && (
+                filter_var(env('DB_EMULATE_PREPARES', false), FILTER_VALIDATE_BOOL)
+                || str_contains((string) (env('DB_URL') ?: env('DATABASE_URL') ?: env('DB_HOST', '')), '-pooler')
+            )
+                ? [\PDO::ATTR_EMULATE_PREPARES => true]
+                : [],
         ],
 
         'pgsql_direct' => [
